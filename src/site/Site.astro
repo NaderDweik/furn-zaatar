@@ -16,6 +16,8 @@ import FavToggle from '../features/reorder/FavToggle.astro';
 import Reorder from '../features/reorder/Reorder.astro';
 import SurpriseMe from '../features/surprise-me/SurpriseMe.astro';
 import FeastPlanner from '../features/feast-planner/FeastPlanner.astro';
+import MenuSearch from '../features/menu-search/MenuSearch.astro';
+import { en as msEn, ar as msAr } from '../features/menu-search/strings';
 import { en as fpEn, ar as fpAr } from '../features/feast-planner/strings';
 import { en as spEn, ar as spAr } from '../features/surprise-me/strings';
 import { strings as groupStrings } from '../features/group-order/strings';
@@ -44,6 +46,15 @@ const specials = t.home.specials.flatMap((s) => {
 });
 
 const waDigits = t.visit.whatsapp.replace(/\D/g, '');
+const otherContent = isAr ? content.en : content.ar;
+const searchItems = menuItems.map((m) => ({
+  id: m.id,
+  name: t.menu.items[m.id as ItemId].name,
+  altName: otherContent.menu.items[m.id as ItemId].name,
+  catName: t.menu.cats[m.cat as CategoryId],
+  price: m.price,
+  priceText: `${m.price.toFixed(2)} ${t.menu.currency}`,
+}));
 const itemNames = Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name]));
 
 const clientData = {
@@ -314,6 +325,7 @@ const pinIco =
       </nav>
 
       <NutritionFilter lang={lang} />
+      <MenuSearch lang={lang} items={searchItems} />
       <Reorder lang={lang} names={itemNames} />
       <SurpriseMe lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, cat: m.cat as string, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
 
@@ -588,6 +600,7 @@ const pinIco =
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/surprise">{isAr ? spAr.footerLink : spEn.footerLink}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/search">{isAr ? msAr.footerLink : msEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/feast">{isAr ? fpAr.footerLink : fpEn.footerLink}<span set:html={arrow} /></a></p>
       </div>
       <div>
