@@ -1,0 +1,62 @@
+---
+import { NUTRITION } from './logic';
+import { strings } from './strings';
+
+interface Props {
+  id: string;
+  lang: 'en' | 'ar';
+}
+const { id, lang } = Astro.props;
+const c = strings[lang];
+const f = NUTRITION[id];
+---
+{
+  f && (
+    <div class="nt-facts">
+      <ul class="nt-facts__nums" aria-label={c.factsLabel}>
+        <li><strong>{f.kcal}</strong> {c.energy}</li>
+        <li><strong>{f.protein}</strong> {c.protein}</li>
+      </ul>
+      <p class="nt-facts__allergens">
+        {f.allergens.length ? (
+          <>
+            <span>{c.contains}:</span> {f.allergens.map((a) => c.allergen[a]).join(c.listSep)}
+          </>
+        ) : (
+          c.noneListed
+        )}
+      </p>
+    </div>
+  )
+}
+
+<style>
+  .nt-facts {
+    display: grid;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .nt-facts__nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.86rem;
+    color: var(--fz-ink2);
+  }
+  .nt-facts__nums strong {
+    color: var(--fz-ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .nt-facts__allergens {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--fz-ink2);
+  }
+  .nt-facts__allergens span {
+    font-weight: 700;
+    color: var(--fz-ink);
+  }
+</style>
