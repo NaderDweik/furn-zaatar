@@ -20,6 +20,7 @@ export const meta: DemoMeta = {
   features: {
     en: [
       'Illustrated menu with sticky categories',
+      'Build-your-own manousheh with a live picture and price',
       'Basket that remembers your order',
       'Pickup slots based on real opening hours',
       'Order sent as a formatted WhatsApp message',
@@ -31,6 +32,7 @@ export const meta: DemoMeta = {
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
+      'منقوشة على ذوقك: صورة وسعر يتغيّران مع اختيارك',
       'سلة تتذكّر طلبك',
       'مواعيد استلام مبنية على ساعات العمل الفعلية',
       'إرسال الطلب كرسالة واتساب مرتّبة',
