@@ -1,0 +1,207 @@
+---
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const c = strings[lang];
+---
+<button type="button" class="nt-night" aria-pressed="false" data-night-toggle data-on={c.on} data-off={c.off} title={c.hint}>
+  <span class="nt-night__label">{c.label}</span>
+  <span class="nt-night__state" data-night-state>{c.off}</span>
+  <span class="nt-night__track" aria-hidden="true"><span class="nt-night__knob"></span></span>
+</button>
+
+<style>
+  .nt-night {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 14px 6px 16px;
+    /* The footer is always dark, so these use fixed light colours, not the theme variables. */
+    border: 1.5px solid #f6ead2;
+    border-radius: 999px;
+    background: transparent;
+    color: #f6ead2;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .nt-night__state {
+    font-weight: 400;
+    opacity: 0.85;
+  }
+  .nt-night__track {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(246, 234, 210, 0.3);
+    transition: background-color 0.25s;
+  }
+  .nt-night__knob {
+    position: absolute;
+    top: 3px;
+    inset-inline-start: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f6ead2;
+    transition: translate 0.25s var(--fz-ease);
+  }
+  .nt-night[aria-pressed='true'] .nt-night__track {
+    background: var(--fz-sesame);
+  }
+  .nt-night[aria-pressed='true'] .nt-night__knob {
+    translate: 18px 0;
+  }
+  [dir='rtl'] .nt-night[aria-pressed='true'] .nt-night__knob {
+    translate: -18px 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nt-night__track,
+    .nt-night__knob {
+      transition: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Night oven palette. html[data-night] is set before first paint by the snippet in Shell.astro. */
+  html[data-night]:has(.fz),
+  html[data-night] body:has(> .fz) {
+    background: #17130f;
+  }
+  html[data-night] .nb-credits { background: #16120d; color: #cdbfa9; }
+  html[data-night] .fz {
+    --fz-cream: #17130f;
+    --fz-cream2: #2a221b;
+    --fz-paper: #211b16;
+    --fz-zaatar: #a9bd6b;
+    --fz-zaatar-dk: #c3d58a;
+    --fz-leaf: #9fb257;
+    --fz-brick: #e88a66;
+    --fz-brick-dk: #f0a286;
+    --fz-ember: #f07a4c;
+    --fz-sesame: #e8b862;
+    --fz-ink: #f4e7cc;
+    --fz-ink2: #cbbca2;
+    --fz-line: rgba(244, 231, 204, 0.16);
+    --fz-focus: #e8b862;
+    color-scheme: dark;
+  }
+  /* Dark sections (footer, oven band) keep the day palette, so they stay dark in night mode. */
+  html[data-night] .fz .fz-dark {
+    --fz-cream: #f6ead2;
+    --fz-cream2: #efdcb8;
+    --fz-paper: #fbf4e4;
+    --fz-zaatar: #5b6b2f;
+    --fz-zaatar-dk: #3f4a1f;
+    --fz-leaf: #7d8f3a;
+    --fz-brick: #8c2f1b;
+    --fz-brick-dk: #6e2414;
+    --fz-ember: #d0562a;
+    --fz-sesame: #d9a441;
+    --fz-ink: #231f1a;
+    --fz-ink2: #5a5046;
+    --fz-line: rgba(35, 31, 26, 0.16);
+    --fz-focus: #d9a441;
+  }
+  html[data-night] .fz .fz-logo .fz-brandlogo {
+    color: #f4e7cc;
+  }
+  html[data-night] .fz .fz-logo .fz-brandlogo__sub {
+    color: var(--fz-brick);
+  }
+  html[data-night] .fz .fz-status {
+    background: rgba(244, 231, 204, 0.08);
+  }
+  html[data-night] .fz .fz-duo__card--hours .fz-status {
+    background: rgba(255, 255, 255, 0.35);
+  }
+  /* The hours card is a light sesame card; keep dark text on it. */
+  html[data-night] .fz .fz-duo__card--hours {
+    color: #231f1a;
+    --fz-ink: #231f1a;
+    --fz-ink2: #5a5046;
+    --fz-line: rgba(35, 31, 26, 0.16);
+  }
+  html[data-night] .fz .fz-field input,
+  html[data-night] .fz .fz-field select,
+  html[data-night] .fz .fz-field textarea,
+  html[data-night] .fz .fz-opt__chip,
+  html[data-night] .fz .nt__empty {
+    background: #2a221b;
+    color: var(--fz-ink);
+  }
+  html[data-night] .fz .bc__seg {
+    fill: #2a221b;
+  }
+  html[data-night] .fz .bc__seg[data-open='yes'] {
+    fill: #4a3b25;
+  }
+  html[data-night] .fz .bc__seg[data-plan='yes'] {
+    fill: #b8862f;
+  }
+  html[data-night] .fz .bc__seg[data-plan='yes'][data-open='no'] {
+    fill: #5a4726;
+  }
+  html[data-night] .fz .bc__seg[data-now='yes'] {
+    fill: #e88a66;
+  }
+  html[data-night] .fz .bc__mark {
+    fill: var(--fz-ink2);
+  }
+  html[data-night] .fz .fz-pagehead__plates,
+  html[data-night] .fz .fz-hero__art {
+    filter: brightness(0.92);
+  }
+</style>
+
+<script>
+  import { THEME_KEY, otherTheme, parseTheme, resolveTheme, type Theme } from './logic';
+
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function stored(): Theme | null {
+    try {
+      return parseTheme(window.localStorage.getItem(THEME_KEY));
+    } catch {
+      return null;
+    }
+  }
+
+  function current(): Theme {
+    return document.documentElement.hasAttribute('data-night') ? 'night' : 'day';
+  }
+
+  function apply(theme: Theme) {
+    if (theme === 'night') document.documentElement.setAttribute('data-night', '');
+    else document.documentElement.removeAttribute('data-night');
+    document.querySelectorAll<HTMLButtonElement>('[data-night-toggle]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(theme === 'night'));
+      const state = b.querySelector('[data-night-state]');
+      if (state) state.textContent = theme === 'night' ? (b.dataset.on ?? '') : (b.dataset.off ?? '');
+    });
+  }
+
+  apply(resolveTheme(stored(), media.matches));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-night-toggle]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const next = otherTheme(current());
+      try {
+        window.localStorage.setItem(THEME_KEY, next);
+      } catch {
+        /* storage unavailable: the choice lasts for this page only */
+      }
+      apply(next);
+    }),
+  );
+
+  // With nothing chosen yet, follow the device when it changes.
+  media.addEventListener('change', (e) => {
+    if (stored() === null) apply(e.matches ? 'night' : 'day');
+  });
+</script>
