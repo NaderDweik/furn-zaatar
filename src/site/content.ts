@@ -72,6 +72,8 @@ export const optionRules: Partial<Record<CategoryId, OptionRule>> = {
     extras: [
       { id: 'oil', delta: 0.1 },
       { id: 'cheese', delta: 0.5 },
+      { id: 'muhammara', delta: 0.4 },
+      { id: 'tomatoMint', delta: 0.25 },
     ],
   },
   kaak: {
@@ -337,7 +339,7 @@ const en = {
     update: 'Price updates as you choose.',
     added: '{name} added to your basket.',
     sizeNames: { regular: 'Regular', large: 'Large', small: 'Small' },
-    extraNames: { oil: 'Extra zaatar oil', cheese: 'Extra akkawi', labneh: 'Labneh', zaatarOil: 'Zaatar and oil dip' },
+    extraNames: { oil: 'Extra zaatar oil', cheese: 'Extra akkawi', muhammara: 'Muhammara', tomatoMint: 'Tomato and mint', labneh: 'Labneh', zaatarOil: 'Zaatar and oil dip' },
   },
 
   delivery: {
@@ -740,7 +742,7 @@ const ar: typeof en = {
     update: 'السعر يتغيّر حسب اختياراتك.',
     added: 'أُضيف {name} إلى سلتك.',
     sizeNames: { regular: 'عادي', large: 'كبير', small: 'صغير' },
-    extraNames: { oil: 'زعتر وزيت إضافي', cheese: 'أكاوي إضافي', labneh: 'لبنة', zaatarOil: 'غموس زعتر وزيت' },
+    extraNames: { oil: 'زعتر وزيت إضافي', cheese: 'أكاوي إضافي', muhammara: 'محمّرة', tomatoMint: 'بندورة ونعناع', labneh: 'لبنة', zaatarOil: 'غموس زعتر وزيت' },
   },
 
   delivery: {

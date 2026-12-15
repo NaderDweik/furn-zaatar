@@ -131,9 +131,12 @@ const initialLink = waLink(waDigits, c.waIntro);
             <span>{c.total}</span>
             <strong data-total aria-live="polite">{initialPrice}</strong>
           </p>
-          <a class="fz-btn fz-btn--wa" href={initialLink} data-bm-cta>
-            {c.orderCta}
-          </a>
+          <div class="bm__btns">
+            <button type="button" class="fz-btn fz-btn--ghost" data-bm-add>{c.addCta}</button>
+            <a class="fz-btn fz-btn--wa" href={initialLink} data-bm-cta>
+              {c.orderCta}
+            </a>
+          </div>
         </div>
         <p class="fz-small bm__note">{c.note}</p>
       </form>
@@ -245,6 +248,11 @@ const initialLink = waLink(waDigits, c.waIntro);
     line-height: 1.1;
     font-variant-numeric: lining-nums;
   }
+  .bm__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
   .bm__sum .fz-btn {
     min-height: 52px;
   }
@@ -285,6 +293,11 @@ const initialLink = waLink(waDigits, c.waIntro);
     const totalOut = totalEl;
     const link = cta;
 
+    function current() {
+      const size = sizes.find((s) => s.checked)?.value ?? 'regular';
+      return { size, toppings: cleanToppings(toppingBoxes.filter((b) => b.checked).map((b) => b.value)) };
+    }
+
     function render() {
       const size = sizes.find((s) => s.checked)?.value ?? 'regular';
       const toppings = cleanToppings(toppingBoxes.filter((b) => b.checked).map((b) => b.value));
@@ -307,6 +320,14 @@ const initialLink = waLink(waDigits, c.waIntro);
       ].join('\n');
       link.href = waLink(digits, text);
     }
+
+    // Hand the finished manousheh to the basket (the site's cart script listens for this).
+    el.querySelector('[data-bm-add]')?.addEventListener('click', () => {
+      const { size, toppings } = current();
+      window.dispatchEvent(
+        new CustomEvent('fz:add-lines', { detail: { lines: [{ id: 'zaatar', size, extras: toppings, qty: 1 }], toast: copy.added } }),
+      );
+    });
 
     el.querySelector('[data-bm-form]')?.addEventListener('change', render);
     render();

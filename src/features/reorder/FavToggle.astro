@@ -1,0 +1,79 @@
+---
+import { strings } from './strings';
+
+interface Props {
+  id: string;
+  name: string;
+  lang: 'en' | 'ar';
+}
+const { id, name, lang } = Astro.props;
+const c = strings[lang];
+---
+<button type="button" class="rd-fav" aria-pressed="false" data-fav={id} data-fav-on={c.unfav.replace('{name}', name)} data-fav-off={c.fav.replace('{name}', name)} aria-label={c.fav.replace('{name}', name)}>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" fill="currentColor" fill-opacity="0" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+</button>
+
+<style is:global>
+  .rd-fav {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--fz-line);
+    background: transparent;
+    color: var(--fz-ink);
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .rd-fav[aria-pressed='true'] {
+    color: var(--fz-brick);
+    border-color: var(--fz-brick);
+  }
+  .rd-fav[aria-pressed='true'] svg path {
+    fill-opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rd-fav {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { cleanFavs, toggleFav } from './logic';
+
+  const KEY = 'furn-zaatar:favs';
+  const known = (): string[] => Array.from(document.querySelectorAll<HTMLElement>('[data-fav]')).map((b) => b.dataset.fav ?? '');
+
+  function readFavs(): string[] {
+    try {
+      return cleanFavs(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'), known());
+    } catch {
+      return [];
+    }
+  }
+
+  function paint(favs: readonly string[]) {
+    document.querySelectorAll<HTMLButtonElement>('[data-fav]').forEach((b) => {
+      const on = favs.includes(b.dataset.fav ?? '');
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', (on ? b.dataset.favOn : b.dataset.favOff) ?? '');
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-fav]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const id = b.dataset.fav ?? '';
+      const next = toggleFav(readFavs(), id, known());
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        /* storage unavailable: the heart works for this page only */
+      }
+      paint(next);
+      window.dispatchEvent(new CustomEvent('fz:favs-changed'));
+    }),
+  );
+
+  paint(readFavs());
+</script>
