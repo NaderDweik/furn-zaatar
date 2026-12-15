@@ -1,0 +1,549 @@
+---
+import { strings } from './strings';
+
+interface Item {
+  id: string;
+  name: string;
+  /** Price in JOD, pre-formatted for display */
+  priceText: string;
+}
+interface Group {
+  cat: string;
+  name: string;
+  items: Item[];
+}
+interface Props {
+  lang: 'en' | 'ar';
+  groups: Group[];
+  currency: string;
+  /** Digits of the WhatsApp number */
+  waDigits: string;
+  /** Items with numeric prices, for the maths in the browser */
+  priced: { id: string; price: number }[];
+  /** Item names by id, for the summary */
+  names: Record<string, string>;
+}
+const { lang, groups, currency, waDigits, priced, names } = Astro.props;
+const c = strings[lang];
+---
+<div class="fz-view gp" data-view="group" hidden data-gp data-copy={JSON.stringify(c)} data-currency={currency} data-wa={waDigits} data-priced={JSON.stringify(priced)} data-names={JSON.stringify(names)}>
+  <header class="fz-pagehead">
+    <div class="fz-wrap fz-pagehead__in">
+      <div>
+        <p class="fz-kicker" data-reveal>{c.kicker}</p>
+        <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{c.title}</h1>
+        <p class="fz-lede" data-reveal>{c.lede}</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="fz-wrap gp__grid">
+    <div class="gp__main">
+      <section class="gp__panel" aria-labelledby="gp-people-h">
+        <h2 class="gp__h" id="gp-people-h">{c.peopleLegend}</h2>
+        <form class="gp__add" data-gp-add novalidate>
+          <div class="fz-field">
+            <label for="gp-name">{c.addLabel}</label>
+            <input id="gp-name" name="name" type="text" autocomplete="off" maxlength="40" placeholder={c.addPlaceholder} data-gp-name />
+          </div>
+          <button class="fz-btn fz-btn--primary gp__addbtn" type="submit">{c.add}</button>
+        </form>
+        <p class="gp__err" data-gp-err aria-live="polite"></p>
+        <ul class="gp__people" data-gp-people></ul>
+        <p class="gp__empty" data-gp-nopeople>{c.noPeople}</p>
+      </section>
+
+      <section class="gp__panel" aria-labelledby="gp-menu-h">
+        <fieldset class="gp__who">
+          <legend>{c.whoLegend}</legend>
+          <div class="gp__chips" data-gp-who></div>
+        </fieldset>
+        <h2 class="gp__h" id="gp-menu-h">{c.pickTitle}</h2>
+        {groups.map((g) => (
+          <div class="gp__group">
+            <h3 class="gp__cat">{g.name}</h3>
+            <ul class="gp__items">
+              {g.items.map((it) => (
+                <li class="gp__item" data-item={it.id}>
+                  <span class="gp__name">{it.name}</span>
+                  <span class="gp__price">{it.priceText}</span>
+                  <span class="gp__step">
+                    <button type="button" class="gp__btn" data-less disabled aria-label={c.less.replace('{item}', it.name).replace('{name}', '')}>−</button>
+                    <output class="gp__qty" data-qty aria-live="off">0</output>
+                    <button type="button" class="gp__btn" data-more disabled aria-label={c.more.replace('{item}', it.name).replace('{name}', '')}>+</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </div>
+
+    <aside class="gp__sum" aria-labelledby="gp-sum-h">
+      <h2 class="gp__h" id="gp-sum-h">{c.summary}</h2>
+      <div data-gp-summary></div>
+      <p class="gp__total"><span>{c.total}</span> <strong data-gp-total aria-live="polite"></strong></p>
+      <p class="fz-small gp__equal" data-gp-equal></p>
+      <a class="fz-btn fz-btn--wa gp__wa" href={`https://wa.me/${waDigits}`} data-gp-wa>{c.waCta}</a>
+      <button type="button" class="gp__clear" data-gp-clear>{c.clear}</button>
+      <p class="fz-small gp__note">{c.note}</p>
+    </aside>
+  </div>
+</div>
+
+<style is:global>
+  /* Global, but every selector starts with .gp: some rows are built by the script, which scoped styles do not reach. */
+  .gp__grid {
+    display: grid;
+    gap: 28px;
+    padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 96px);
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .gp__grid {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    }
+    .gp__sum {
+      position: sticky;
+      top: calc(var(--fz-header) + 16px);
+    }
+  }
+  .gp__main,
+  .gp__sum {
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+  }
+  .gp__panel {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 24px;
+    background: var(--fz-paper);
+  }
+  .gp__sum {
+    padding: 22px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 24px;
+    background: var(--fz-cream);
+  }
+  .gp__h {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: 1.35rem;
+  }
+  .gp__add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+  }
+  .gp__add .fz-field {
+    flex: 1 1 220px;
+  }
+  .gp__add .fz-field label {
+    margin-bottom: 4px;
+  }
+  .gp__addbtn {
+    min-height: 50px;
+  }
+  .gp__err {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--fz-brick);
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .gp__people,
+  .gp__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gp__empty {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .gp__empty[hidden] {
+    display: none;
+  }
+  .gp__who {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .gp__who legend {
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .gp__chip,
+  .gp__rm {
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1.5px solid var(--fz-ink);
+    background: transparent;
+    font-weight: 700;
+  }
+  .gp__chip {
+    padding: 6px 16px;
+  }
+  .gp__chip[aria-pressed='true'] {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .gp__people li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline-start: 14px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 999px;
+    background: var(--fz-cream2);
+  }
+  .gp__rm {
+    border: 0;
+    min-width: 44px;
+    padding: 0 10px;
+    font-size: 1.2rem;
+  }
+  .gp__cat {
+    margin: 10px 0 4px;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fz-brick);
+  }
+  .gp__items {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--fz-line);
+  }
+  .gp__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--fz-line);
+  }
+  .gp__name {
+    font-weight: 700;
+  }
+  .gp__price {
+    color: var(--fz-ink2);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .gp__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .gp__btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid var(--fz-ink);
+    background: transparent;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .gp__btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .gp__qty {
+    min-width: 2ch;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .gp__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--fz-line);
+  }
+  .gp__row small {
+    grid-column: 1 / -1;
+    color: var(--fz-ink2);
+  }
+  .gp__total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font-weight: 700;
+  }
+  .gp__total strong {
+    font-family: var(--fz-display);
+    font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .gp__equal,
+  .gp__note {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .gp__wa {
+    min-height: 52px;
+    width: 100%;
+  }
+  .gp__wa.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .gp__clear {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--fz-brick);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gp__btn {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { addPerson, checkName, cleanStored, qtyOf, removePerson, setQty, splitEvenly, summarise, MAX_PEOPLE, type Picks, type Person } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+  const KEY = 'furn-zaatar:group';
+
+  const root = document.querySelector<HTMLElement>('[data-gp]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let priced: { id: string; price: number }[];
+    let names: Record<string, string>;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      priced = JSON.parse(el.dataset.priced ?? '[]') as { id: string; price: number }[];
+      names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const currency = el.dataset.currency ?? '';
+    const digits = (el.dataset.wa ?? '').replace(/\D/g, '');
+    const money = (n: number) => `${n.toFixed(2)} ${currency}`;
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => el.querySelector<T>(sel);
+    const form = $<HTMLFormElement>('[data-gp-add]');
+    const input = $<HTMLInputElement>('[data-gp-name]');
+    const err = $<HTMLElement>('[data-gp-err]');
+    const peopleList = $<HTMLUListElement>('[data-gp-people]');
+    const noPeople = $<HTMLElement>('[data-gp-nopeople]');
+    const who = $<HTMLElement>('[data-gp-who]');
+    const summary = $<HTMLElement>('[data-gp-summary]');
+    const totalEl = $<HTMLElement>('[data-gp-total]');
+    const equalEl = $<HTMLElement>('[data-gp-equal]');
+    const waLinkEl = $<HTMLAnchorElement>('[data-gp-wa]');
+    const clearBtn = $<HTMLButtonElement>('[data-gp-clear]');
+    const rows = Array.from(el.querySelectorAll<HTMLElement>('[data-item]'));
+    if (!form || !input || !err || !peopleList || !noPeople || !who || !summary || !totalEl || !equalEl || !waLinkEl || !clearBtn) return;
+
+    let state = { people: [] as Person[], picks: {} as Picks };
+    let active: string | null = null;
+
+    try {
+      state = cleanStored(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'), priced.map((p) => p.id));
+    } catch {
+      /* unreadable storage: start empty */
+    }
+
+    function save() {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(state));
+      } catch {
+        /* storage unavailable: the list lasts for this page only */
+      }
+    }
+
+    const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+    function renderPeople() {
+      peopleList!.replaceChildren(
+        ...state.people.map((p) => {
+          const li = document.createElement('li');
+          const label = document.createElement('span');
+          label.textContent = p.name;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'gp__rm';
+          rm.dataset.remove = p.id;
+          rm.setAttribute('aria-label', fill(c.remove, { name: p.name }));
+          rm.textContent = '×';
+          li.append(label, rm);
+          return li;
+        }),
+      );
+      noPeople!.hidden = state.people.length > 0;
+    }
+
+    function renderWho() {
+      who!.replaceChildren(
+        ...state.people.map((p) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'gp__chip';
+          b.dataset.who = p.id;
+          b.setAttribute('aria-pressed', String(p.id === active));
+          b.textContent = p.name;
+          return b;
+        }),
+      );
+    }
+
+    function renderMenu() {
+      const person = state.people.find((p) => p.id === active);
+      rows.forEach((row) => {
+        const id = row.dataset.item ?? '';
+        const name = names[id] ?? id;
+        const q = person ? qtyOf(state.picks, person.id, id) : 0;
+        const qtyEl = row.querySelector<HTMLElement>('[data-qty]');
+        const less = row.querySelector<HTMLButtonElement>('[data-less]');
+        const more = row.querySelector<HTMLButtonElement>('[data-more]');
+        if (qtyEl) qtyEl.textContent = String(q);
+        if (less) {
+          less.disabled = !person || q === 0;
+          less.setAttribute('aria-label', person ? fill(c.less, { item: name, name: person.name }) : name);
+        }
+        if (more) {
+          more.disabled = !person;
+          more.setAttribute('aria-label', person ? fill(c.more, { item: name, name: person.name }) : name);
+        }
+      });
+    }
+
+    function renderSummary() {
+      const s = summarise(state.people, state.picks, priced);
+      summary!.replaceChildren(
+        ...(s.rows.length
+          ? s.rows.map((r) => {
+              const wrap = document.createElement('div');
+              wrap.className = 'gp__row';
+              const nameEl = document.createElement('span');
+              nameEl.textContent = r.name;
+              const sum = document.createElement('span');
+              sum.textContent = money(r.subtotalFils / 1000);
+              const items = document.createElement('small');
+              items.textContent = r.lines.length
+                ? r.lines.map((l) => `${l.qty} × ${names[l.id] ?? l.id}`).join(c.listSep)
+                : c.none;
+              wrap.append(nameEl, sum, items);
+              return wrap;
+            })
+          : []),
+      );
+      totalEl!.textContent = money(s.total);
+      if (state.people.length) {
+        const shares = splitEvenly(s.totalFils, state.people.length);
+        equalEl!.textContent = fill(c.equalEach, { share: money(Math.max(...shares) / 1000) });
+      } else {
+        equalEl!.textContent = '';
+      }
+      const lines = s.rows.map((r) => {
+        const items = r.lines.map((l) => `${l.qty} × ${names[l.id] ?? l.id}`).join(c.itemSep) || c.waNone;
+        return fill(c.waLine, { name: r.name, items, sum: money(r.subtotalFils / 1000) });
+      });
+      const text = [c.waIntro, ...lines, fill(c.waTotal, { total: money(s.total) })].join('\n');
+      waLinkEl!.href = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+      waLinkEl!.classList.toggle('is-disabled', !state.people.length);
+    }
+
+    function renderAll() {
+      if (active && !state.people.some((p) => p.id === active)) active = state.people[0]?.id ?? null;
+      if (!active && state.people.length) active = state.people[0].id;
+      renderPeople();
+      renderWho();
+      renderMenu();
+      renderSummary();
+    }
+
+    function say(message: string) {
+      err!.textContent = message;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (state.people.length >= MAX_PEOPLE) return say(fill(c.errFull, { max: MAX_PEOPLE }));
+      const check = checkName(input!.value);
+      if (!check.ok) {
+        const msg = { empty: c.errEmpty, long: fill(c.errLong, { max: 20 }), symbols: c.errSymbols }[check.reason];
+        return say(msg);
+      }
+      const id = newId();
+      state.people = addPerson(state.people, check.name, id);
+      active = active ?? id;
+      input!.value = '';
+      say('');
+      save();
+      renderAll();
+      input!.focus();
+    });
+
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const remove = t.closest<HTMLButtonElement>('[data-remove]');
+      const pick = t.closest<HTMLButtonElement>('[data-who]');
+      const step = t.closest<HTMLButtonElement>('[data-more],[data-less]');
+      if (remove) {
+        const next = removePerson(state.people, state.picks, remove.dataset.remove ?? '');
+        state = next;
+        if (active === remove.dataset.remove) active = null;
+        save();
+        renderAll();
+        input!.focus();
+      } else if (pick) {
+        active = pick.dataset.who ?? null;
+        renderAll();
+      } else if (step && active) {
+        const id = step.closest<HTMLElement>('[data-item]')?.dataset.item ?? '';
+        const now = qtyOf(state.picks, active, id);
+        state = { ...state, picks: setQty(state.picks, active, id, now + (step.hasAttribute('data-more') ? 1 : -1)) };
+        save();
+        renderAll();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state = { people: [], picks: {} };
+      active = null;
+      try {
+        window.localStorage.removeItem(KEY);
+      } catch {
+        /* ignore */
+      }
+      say('');
+      renderAll();
+    });
+
+    renderAll();
+  }
+</script>

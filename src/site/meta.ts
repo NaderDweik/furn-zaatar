@@ -21,6 +21,7 @@ export const meta: DemoMeta = {
     en: [
       'Illustrated menu with sticky categories',
       'Build-your-own manousheh with a live picture and price',
+      'Group order: add names, each picks, split the bill',
       'Basket that remembers your order',
       'Pickup slots based on real opening hours',
       'Order sent as a formatted WhatsApp message',
@@ -33,6 +34,7 @@ export const meta: DemoMeta = {
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
       'منقوشة على ذوقك: صورة وسعر يتغيّران مع اختيارك',
+      'طلب جماعي: أضف الأسماء، يختار كل واحد، ونقسّم الفاتورة',
       'سلة تتذكّر طلبك',
       'مواعيد استلام مبنية على ساعات العمل الفعلية',
       'إرسال الطلب كرسالة واتساب مرتّبة',
@@ -43,10 +45,10 @@ export const meta: DemoMeta = {
       'نسخة عربية كاملة من اليمين لليسار',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },

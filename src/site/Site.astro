@@ -11,6 +11,8 @@ import BreadClock from '../features/bread-clock/BreadClock.astro';
 import NutritionFacts from '../features/nutrition/NutritionFacts.astro';
 import NutritionFilter from '../features/nutrition/NutritionFilter.astro';
 import NightToggle from '../features/night-oven/NightToggle.astro';
+import GroupOrder from '../features/group-order/GroupOrder.astro';
+import { strings as groupStrings } from '../features/group-order/strings';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
 
@@ -281,6 +283,7 @@ const pinIco =
             <p class="fz-kicker" data-reveal>{t.menu.kicker}</p>
             <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.menu.title}</h1>
             <p class="fz-lede" data-reveal>{t.menu.lede}</p>
+            <p class="fz-body" data-reveal><a class="fz-link" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
           </div>
           <div class="fz-pagehead__plates" aria-hidden="true" data-reveal>
             <Food kind="man-zaatar" plate="#e9dcae" lang={lang} />
@@ -510,6 +513,22 @@ const pinIco =
       <section class="fz-wrap fz-orderv" data-order-root aria-live="polite"></section>
     </div>
 
+    <!-- ============ GROUP ORDER ============ -->
+    <GroupOrder
+      lang={lang}
+      currency={t.menu.currency}
+      waDigits={waDigits}
+      groups={categories.map((cat) => ({
+        cat,
+        name: t.menu.cats[cat],
+        items: menuItems
+          .filter((m) => m.cat === cat)
+          .map((m) => ({ id: m.id, name: t.menu.items[m.id as ItemId].name, priceText: money(m.price) })),
+      }))}
+      priced={menuItems.map((m) => ({ id: m.id, price: m.price }))}
+      names={Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name]))}
+    />
+
     <!-- ============ 404 ============ -->
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
@@ -540,6 +559,7 @@ const pinIco =
         <p class="fz-body">{t.footer.tagline}</p>
         <a class="fz-btn fz-btn--cream" href="#/menu">{t.footer.orderCta}<span set:html={arrow} /></a>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
       </div>
       <div>
         <h2 class="fz-footer__h">{t.footer.hoursTitle}</h2>
