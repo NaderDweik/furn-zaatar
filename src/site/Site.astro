@@ -18,6 +18,8 @@ import SurpriseMe from '../features/surprise-me/SurpriseMe.astro';
 import FeastPlanner from '../features/feast-planner/FeastPlanner.astro';
 import MenuSearch from '../features/menu-search/MenuSearch.astro';
 import ZaatarMix from '../features/zaatar-story/ZaatarMix.astro';
+import RamadanSchedule from '../features/ramadan-mode/RamadanSchedule.astro';
+import { en as rmEn, ar as rmAr } from '../features/ramadan-mode/strings';
 import { en as zmEn, ar as zmAr } from '../features/zaatar-story/strings';
 import { en as msEn, ar as msAr } from '../features/menu-search/strings';
 import { en as fpEn, ar as fpAr } from '../features/feast-planner/strings';
@@ -327,6 +329,7 @@ const pinIco =
       </nav>
 
       <NutritionFilter lang={lang} />
+      <RamadanSchedule lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
       <MenuSearch lang={lang} items={searchItems} />
       <Reorder lang={lang} names={itemNames} />
       <SurpriseMe lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, cat: m.cat as string, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
@@ -604,6 +607,7 @@ const pinIco =
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/surprise">{isAr ? spAr.footerLink : spEn.footerLink}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/ramadan">{isAr ? rmAr.footerLink : rmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/story/mix">{isAr ? zmAr.footerLink : zmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/search">{isAr ? msAr.footerLink : msEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/feast">{isAr ? fpAr.footerLink : fpEn.footerLink}<span set:html={arrow} /></a></p>
