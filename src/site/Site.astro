@@ -1,4 +1,6 @@
 ---
+import SiteTools from '../features/site-tools/SiteTools.astro';
+import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
 import { content, menuItems, categories, schedule, optionRules, delivery, type CategoryId, type ItemId } from './content';
 import Food from './Food.astro';
 import Oven from './Oven.astro';
@@ -576,6 +578,7 @@ const pinIco =
     />
 
     <!-- ============ 404 ============ -->
+    <ComfortSettings lang={lang} />
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
         <div class="fz-wrap fz-pagehead__in">
@@ -638,6 +641,7 @@ const pinIco =
       <NightToggle lang={lang} />
       <button type="button" class="fz-totop" data-top>{t.footer.backTop}<span class="fz-totop__ico" set:html={arrow} /></button>
     </div>
+    <SiteTools lang={lang} />
   </footer>
 
   <!-- floating basket bar (menu view) -->

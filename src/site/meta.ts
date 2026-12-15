@@ -35,6 +35,7 @@ export const meta: DemoMeta = {
       'Order status timeline that follows your order',
       'Live “oven open” status in Amman time',
       'Full Arabic version, right to left',
+      'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
@@ -53,12 +54,13 @@ export const meta: DemoMeta = {
       'متابعة حالة الطلب خطوة بخطوة',
       'حالة الفرن (مفتوح/مغلق) بتوقيت عمّان',
       'نسخة عربية كاملة من اليمين لليسار',
+      'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },
