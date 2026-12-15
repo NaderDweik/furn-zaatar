@@ -1,0 +1,11 @@
+---
+// One line on the menu page that leads to the standing order view.
+import type { Lang } from '../../types';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<p class="fz-wrap so-out"><a class="fz-btn fz-btn--ghost" href="#/standing">{strings[lang].outLink}</a></p>
+<style is:global>
+  .so-out { margin-top: 20px; }
+</style>
