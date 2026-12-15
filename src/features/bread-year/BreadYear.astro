@@ -1,0 +1,278 @@
+---
+// The bread year view: a recap card drawn on a canvas (downloadable as PNG), with the Fridays as loaf shapes beside it.
+import type { Lang } from '../../types';
+import { content, menuItems } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const t = content[lang];
+const names = Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as keyof typeof t.menu.items].name]));
+---
+<section class="fz-view kt-view by" data-view="year" aria-labelledby="by-h" hidden>
+  <div class="fz-wrap" data-by data-copy={JSON.stringify(s)} data-names={JSON.stringify(names)} data-lang={lang}>
+    <p class="fz-kicker">{s.kicker}</p>
+    <h1 class="fz-h1" id="by-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="by__grid">
+      <section class="kt-card by__card" aria-labelledby="by-card-h">
+        <h2 id="by-card-h">{s.cardHeading}</h2>
+        <div class="by__years" role="group" aria-label={s.yearsLabel} data-by-years></div>
+        <canvas class="by__canvas" width="1080" height="1350" data-by-canvas role="img"></canvas>
+        <p class="by__note" data-by-note hidden>{s.sampleNote}</p>
+        <button class="fz-btn fz-btn--primary" type="button" data-by-download>{s.download}</button>
+      </section>
+
+      <section class="kt-card" aria-labelledby="by-facts-h">
+        <h2 id="by-facts-h">{s.favsTitle}</h2>
+        <ul class="kt-list by__favs" data-by-favs></ul>
+        <p data-by-nofavs>{s.noFavs}</p>
+        <h2 class="by__sub">{s.fridaysTitle}</h2>
+        <p data-by-count></p>
+        <ol class="by__loaves" data-by-loaves></ol>
+        <p class="by__legend">{s.fridaysLegend}</p>
+      </section>
+    </div>
+    <p class="kt-status" role="status" aria-live="polite" data-by-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .by__grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .by .by__card { display: grid; gap: 14px; }
+  .by .by__card h2 { margin: 0; }
+  .by__years { display: flex; flex-wrap: wrap; gap: 8px; }
+  .by__years button { min-height: 44px; min-width: 88px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  .by__years button[aria-pressed='true'] { background: var(--fz-brick); border-color: var(--fz-brick); color: var(--fz-cream); }
+  .by__canvas { display: block; width: 100%; max-width: 440px; height: auto; aspect-ratio: 1080 / 1350; border: 1px solid var(--fz-line); border-radius: 10px; background: var(--fz-cream); }
+  .by .by__note { margin: 0; font-size: 0.92rem; color: var(--fz-ink2); }
+  .by .by__card .fz-btn { justify-self: start; }
+  .by .by__favs li { font-weight: 700; }
+  .by .by__sub { margin-top: 22px; }
+  .by__loaves { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 6px 4px; margin: 0 0 10px; padding: 0; list-style: none; }
+  .by__loaf { height: 26px; border: 2px solid var(--fz-ink2); border-radius: 999px 999px 4px 4px; }
+  .by__loaf.is-on { background: var(--fz-brick); border-color: var(--fz-brick); }
+  .by .by__legend { margin: 0; font-size: 0.88rem; color: var(--fz-ink2); }
+  .by .kt-status { min-height: 1.6em; }
+  .by [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { cleanFavs, cleanHistory, type Basket } from '../reorder/logic';
+  import { addDay, cleanDays, dayKey, fridaysOfYear, ORDER_DAYS_KEY, recapFor, yearChoices, type Recap } from './logic';
+  import type { en } from './strings';
+
+  const FAV_KEY = 'furn-zaatar:favs';
+  const PAST_KEY = 'furn-zaatar:past';
+  const root = document.querySelector<HTMLElement>('[data-by]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    const s = JSON.parse(el.dataset.copy ?? '{}') as typeof en;
+    const names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+    const isAr = el.dataset.lang === 'ar';
+    const known = Object.keys(names);
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
+    const fill = (str: string, m: Record<string, string | number>) => str.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+    const years = $('[data-by-years]');
+    const canvas = $<HTMLCanvasElement>('[data-by-canvas]');
+    const note = $('[data-by-note]');
+    const download = $<HTMLButtonElement>('[data-by-download]');
+    const status = $('[data-by-status]');
+    const favsEl = $<HTMLUListElement>('[data-by-favs]');
+    const noFavs = $('[data-by-nofavs]');
+    const count = $('[data-by-count]');
+    const loaves = $<HTMLOListElement>('[data-by-loaves]');
+    let year = yearChoices(new Date())[0];
+    let token = 0;
+
+    const readJson = (key: string): unknown => {
+      try {
+        return JSON.parse(window.localStorage.getItem(key) ?? 'null');
+      } catch {
+        return null;
+      }
+    };
+
+    /** Days with an order: the order log (from now on) plus the days of the saved past baskets. */
+    function orderDays(): string[] {
+      const log = cleanDays(readJson(ORDER_DAYS_KEY));
+      const past = cleanHistory(readJson(PAST_KEY), known).map((b: Basket) => dayKey(new Date(b.at)));
+      return [...log, ...past];
+    }
+
+    function recap(): Recap {
+      return recapFor(year, orderDays(), cleanFavs(readJson(FAV_KEY), known));
+    }
+
+    function renderFacts(r: Recap) {
+      favsEl.replaceChildren(
+        ...r.favs.map((id) => {
+          const li = document.createElement('li');
+          li.textContent = names[id] ?? id;
+          return li;
+        }),
+      );
+      favsEl.hidden = r.favs.length === 0;
+      noFavs.hidden = r.favs.length > 0;
+      const all = fridaysOfYear(r.year);
+      const on = new Set(r.fridays);
+      count.textContent = fill(s.fridaysCount, { n: r.fridays.length, total: all.length, year: r.year });
+      loaves.replaceChildren(
+        ...all.map((day) => {
+          const li = document.createElement('li');
+          li.className = `by__loaf${on.has(day) ? ' is-on' : ''}`;
+          li.title = day;
+          return li;
+        }),
+      );
+      note.hidden = !r.sample;
+    }
+
+    /** Draws the card with the site's own colours and fonts. Only runs once the fonts are ready. */
+    async function paint() {
+      const mine = ++token;
+      await document.fonts.ready;
+      if (mine !== token) return;
+      const r = recap();
+      renderFacts(r);
+      const css = getComputedStyle(el);
+      const color = (v: string, fallback: string) => css.getPropertyValue(v).trim() || fallback;
+      const cream = color('--fz-cream', '#f6ead2');
+      const ink = color('--fz-ink', '#231f1a');
+      const ink2 = color('--fz-ink2', '#5a5046');
+      const brick = color('--fz-brick', '#8c2f1b');
+      const W = 1080;
+      const H = 1350;
+      const P = 96;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const disp = isAr ? '"Reem Kufi", Tajawal, sans-serif' : 'Fraunces, Georgia, serif';
+      const body = isAr ? 'Tajawal, system-ui, sans-serif' : '"DM Sans", system-ui, sans-serif';
+      const x0 = isAr ? W - P : P;
+      const align: CanvasTextAlign = isAr ? 'right' : 'left';
+      ctx.fillStyle = cream;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = brick;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.textAlign = align;
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = brick;
+      ctx.font = `700 34px ${body}`;
+      ctx.fillText(s.brand, x0, P + 20);
+      ctx.fillStyle = ink;
+      ctx.font = `600 ${isAr ? 118 : 112}px ${disp}`;
+      ctx.fillText(fill(s.cardTitle, { year: r.year }), x0, 300);
+
+      // Fridays: the number, then one loaf per Friday of the year
+      const all = fridaysOfYear(r.year);
+      const on = new Set(r.fridays);
+      ctx.font = `700 40px ${body}`;
+      ctx.fillStyle = ink;
+      ctx.fillText(s.cardFridays, x0, 404);
+      const numStr = String(r.fridays.length);
+      ctx.font = `600 200px ${disp}`;
+      ctx.fillStyle = brick;
+      ctx.fillText(numStr, x0, 600);
+      const numW = ctx.measureText(numStr).width;
+      ctx.font = `400 40px ${body}`;
+      ctx.fillStyle = ink2;
+      ctx.fillText(`/ ${all.length}`, isAr ? x0 - numW - 24 : x0 + numW + 24, 600);
+      const cell = (W - 2 * P) / 13;
+      const loafW = 46;
+      const loafH = 62;
+      all.forEach((day, i) => {
+        const col = i % 13;
+        const row = Math.floor(i / 13);
+        const x = P + col * cell + (cell - loafW) / 2;
+        const y = 660 + row * 96;
+        ctx.beginPath();
+        ctx.moveTo(x, y + loafH);
+        ctx.lineTo(x, y + loafW / 2);
+        ctx.arc(x + loafW / 2, y + loafW / 2, loafW / 2, Math.PI, 0);
+        ctx.lineTo(x + loafW, y + loafH);
+        ctx.closePath();
+        if (on.has(day)) {
+          ctx.fillStyle = brick;
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = ink2;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      });
+
+      // Favourites
+      ctx.textAlign = align;
+      ctx.fillStyle = ink;
+      ctx.font = `700 40px ${body}`;
+      ctx.fillText(s.cardFavs, x0, 1080);
+      ctx.font = `400 44px ${body}`;
+      const favNames = r.favs.slice(0, 6).map((id) => names[id] ?? id);
+      if (!favNames.length) {
+        ctx.fillStyle = ink2;
+        ctx.fillText('—', x0, 1150);
+      }
+      favNames.forEach((name, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = isAr ? (col === 0 ? W - P : W / 2 + 20) : col === 0 ? P : W / 2 + 20;
+        ctx.fillStyle = ink;
+        ctx.fillText(name, x, 1150 + row * 64);
+      });
+
+      // Footer: the card says when it is an example
+      ctx.fillStyle = r.sample ? brick : ink2;
+      ctx.font = `400 34px ${body}`;
+      ctx.fillText(r.sample ? s.cardSample : s.cardFooter, x0, H - P);
+      canvas.setAttribute('aria-label', fill(s.canvasAlt, { year: r.year, n: r.fridays.length, f: r.favs.length }));
+    }
+
+    function setYear(y: number) {
+      year = y;
+      years.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.year) === y)));
+      void paint();
+    }
+
+    yearChoices(new Date()).forEach((y) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.year = String(y);
+      b.textContent = String(y);
+      b.setAttribute('aria-pressed', String(y === year));
+      b.addEventListener('click', () => setYear(y));
+      years.append(b);
+    });
+
+    download.addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          status.textContent = s.failed;
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `furn-zaatar-bread-year-${year}-${isAr ? 'ar' : 'en'}.png`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = s.downloaded;
+      }, 'image/png');
+    });
+
+    // A paid order is recorded on this device, so the card can count its Friday.
+    window.addEventListener('fz:order-placed', () => {
+      try {
+        window.localStorage.setItem(ORDER_DAYS_KEY, JSON.stringify(addDay(cleanDays(readJson(ORDER_DAYS_KEY)), dayKey(new Date()))));
+      } catch {
+        /* storage unavailable: the card simply will not count this order */
+      }
+    });
+    window.addEventListener('hashchange', () => void paint());
+    window.addEventListener('fz:favs-changed', () => void paint());
+    void paint();
+  }
+</script>

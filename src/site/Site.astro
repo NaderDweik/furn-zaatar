@@ -4,6 +4,8 @@ import ShareBasket from '../features/share-basket/ShareBasket.astro';
 import ShareLink from '../features/share-basket/ShareLink.astro';
 import StandingOrders from '../features/standing-orders/StandingOrders.astro';
 import StandingLink from '../features/standing-orders/StandingLink.astro';
+import BreadYear from '../features/bread-year/BreadYear.astro';
+import BreadYearLink from '../features/bread-year/BreadYearLink.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -551,6 +553,7 @@ const pinIco =
       </header>
       <section class="fz-wrap fz-orderv" data-order-root aria-live="polite"></section>
       <ShareLink lang={lang} />
+      <BreadYearLink lang={lang} />
     </div>
 
     <!-- ============ GROUP ORDER ============ -->
@@ -591,6 +594,7 @@ const pinIco =
     <PrivacyCentre lang={lang} />
     <ShareBasket lang={lang} />
     <StandingOrders lang={lang} />
+    <BreadYear lang={lang} />
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
         <div class="fz-wrap fz-pagehead__in">
