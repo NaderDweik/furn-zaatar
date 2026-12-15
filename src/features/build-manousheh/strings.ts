@@ -1,0 +1,71 @@
+// Copy for the build-your-own manousheh. `ar` has the same shape as `en`.
+
+export const en = {
+  kicker: 'Build your own',
+  title: 'Your manousheh, your way',
+  lede: 'Pick a size and toppings. The picture and the price change as you choose.',
+  sizeLegend: 'Size',
+  sizes: { regular: 'Regular', large: 'Large' },
+  toppingsLegend: 'Toppings',
+  zaatarNote: 'Za’atar and olive oil are the base and always included.',
+  toppings: {
+    oil: 'Extra olive oil',
+    cheese: 'Akkawi cheese',
+    muhammara: 'Muhammara',
+    tomatoMint: 'Tomato and mint',
+  },
+  hints: {
+    oil: 'A little more shine and flavour',
+    cheese: 'Melts and stretches from the oven',
+    muhammara: 'Roasted pepper and walnut',
+    tomatoMint: 'Fresh and light',
+  },
+  included: 'Included',
+  total: 'Your price',
+  art: 'Picture of your manousheh with the toppings you chose',
+  orderCta: 'Order this on WhatsApp',
+  listSep: ', ',
+  waIntro: 'Hello, I would like to order a custom manousheh:',
+  waSize: 'Size: {size}',
+  waToppings: 'Toppings: {list}',
+  waNone: 'Za’atar only',
+  waTotal: 'Total: {price}',
+  note: 'Prices in JOD. The kitchen confirms the final order by message.',
+  footerLink: 'Build your own manousheh',
+};
+
+export const ar: typeof en = {
+  kicker: 'ابنِ بنفسك',
+  title: 'مناقيشك، على ذوقك',
+  lede: 'اختر الحجم والإضافات، والصورة والسعر يتغيّران معك.',
+  sizeLegend: 'الحجم',
+  sizes: { regular: 'عادي', large: 'كبير' },
+  toppingsLegend: 'الإضافات',
+  zaatarNote: 'الزعتر وزيت الزيتون هما الأساس، وهما مشمولان دائماً في السعر.',
+  toppings: {
+    oil: 'زيت زيتون إضافي',
+    cheese: 'جبنة عكاوي',
+    muhammara: 'محمّرة',
+    tomatoMint: 'بندورة ونعناع',
+  },
+  hints: {
+    oil: 'لمسة لامعة وطعم أغنى',
+    cheese: 'تذوب وتتمدّد من الفرن',
+    muhammara: 'فلفل مشوي مع الجوز',
+    tomatoMint: 'طازج وخفيف',
+  },
+  included: 'مشمول',
+  total: 'السعر',
+  art: 'صورة لمنقوشتك مع الإضافات التي اخترتها',
+  orderCta: 'اطلبها عبر واتساب',
+  listSep: '، ',
+  waIntro: 'مرحباً، أريد أن أطلب مناقيش حسب اختياري:',
+  waSize: 'الحجم: {size}',
+  waToppings: 'الإضافات: {list}',
+  waNone: 'زعتر فقط',
+  waTotal: 'المجموع: {price}',
+  note: 'الأسعار بالدينار الأردني. المطبخ يؤكد الطلب النهائي برسالة.',
+  footerLink: 'ابنِ منقوشتك بنفسك',
+};
+
+export const strings = { en, ar };

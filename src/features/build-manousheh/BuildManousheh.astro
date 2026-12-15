@@ -1,0 +1,314 @@
+---
+import { SIZES, TOPPINGS, priceFor, formatJod, waLink } from './logic';
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+  /** Base price of a regular manousheh, from the menu */
+  base: number;
+  currency: string;
+  /** Digits of the WhatsApp number, e.g. "962..." */
+  waDigits: string;
+}
+const { lang, base, currency, waDigits } = Astro.props;
+const c = strings[lang];
+const fmt = (n: number) => formatJod(n, currency);
+const deltaText = (n: number) => (n ? `+${fmt(n)}` : c.included);
+
+// Decorative specks of za'atar, spread with a golden-angle pattern so they look scattered, not gridded.
+const specks = Array.from({ length: 22 }, (_, i) => {
+  const a = i * 2.399963;
+  const r = 84 * Math.sqrt((i + 0.5) / 22);
+  return { x: (120 + r * Math.cos(a)).toFixed(1), y: (120 + r * Math.sin(a)).toFixed(1), rot: (i * 37) % 180 };
+});
+
+const initialPrice = fmt(priceFor(base, 'regular', []));
+const initialLink = waLink(waDigits, c.waIntro);
+---
+<section class="bm" aria-labelledby="bm-title" data-bm data-base={base} data-currency={currency} data-wa={waDigits} data-copy={JSON.stringify(c)}>
+  <div class="fz-wrap bm__in">
+    <div class="bm__intro" data-reveal>
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="fz-h2" id="bm-title">{c.title}</h2>
+      <p class="fz-lede">{c.lede}</p>
+    </div>
+
+    <div class="bm__grid">
+      <div class="bm__art" role="img" aria-label={c.art} data-art data-size="regular" data-reveal>
+        <svg viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+          <g class="bm__dough">
+            <circle cx="120" cy="120" r="96" fill="#efdcb8" stroke="#d9a441" stroke-width="6" />
+            <circle cx="120" cy="120" r="84" fill="none" stroke="#e6c98e" stroke-width="2" stroke-dasharray="3 7" />
+            <g class="bm__base">
+              {specks.map((s) => (
+                <ellipse cx={s.x} cy={s.y} rx="4.5" ry="2.6" fill="#5b6b2f" transform={`rotate(${s.rot} ${s.x} ${s.y})`} />
+              ))}
+            </g>
+            <g data-top="oil">
+              <ellipse cx="92" cy="98" rx="46" ry="18" fill="#fbf4e4" opacity="0.55" transform="rotate(-22 92 98)" />
+              <ellipse cx="150" cy="150" rx="34" ry="12" fill="#fbf4e4" opacity="0.45" transform="rotate(18 150 150)" />
+            </g>
+            <g data-top="cheese">
+              {[
+                [78, 132, 16, 11],
+                [118, 104, 18, 12],
+                [158, 128, 15, 10],
+                [106, 162, 17, 11],
+                [146, 176, 13, 9],
+                [174, 100, 12, 9],
+              ].map(([x, y, rx, ry]) => (
+                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#fffaf0" stroke="#d9a441" stroke-width="1.5" />
+              ))}
+            </g>
+            <g data-top="muhammara">
+              {[
+                [96, 128, 15, 10],
+                [140, 108, 13, 9],
+                [132, 160, 16, 11],
+                [84, 164, 11, 8],
+                [168, 150, 10, 8],
+              ].map(([x, y, rx, ry]) => (
+                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#b5452a" />
+              ))}
+            </g>
+            <g data-top="tomatoMint">
+              {[
+                [104, 84],
+                [136, 92],
+                [170, 118],
+                [92, 150],
+                [124, 140],
+                [158, 184],
+              ].map(([x, y]) => (
+                <circle cx={x} cy={y} r="4.5" fill="#d0562a" />
+              ))}
+              {[
+                [112, 120],
+                [150, 164],
+                [82, 186],
+                [178, 170],
+              ].map(([x, y], i) => (
+                <ellipse cx={x} cy={y} rx="5" ry="2.6" fill="#7d8f3a" transform={`rotate(${i * 40} ${x} ${y})`} />
+              ))}
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <form class="bm__form" data-bm-form novalidate>
+        <fieldset class="bm__group" data-reveal>
+          <legend>{c.sizeLegend}</legend>
+          <div class="fz-opt__choices">
+            {SIZES.map((s, i) => (
+              <label class="fz-opt__chip">
+                <input type="radio" name="bm-size" value={s.id} checked={i === 0} />
+                <span>{c.sizes[s.id]}</span>
+                <em>{deltaText(s.delta)}</em>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset class="bm__group" data-reveal>
+          <legend>{c.toppingsLegend}</legend>
+          <p class="fz-small bm__note">{c.zaatarNote}</p>
+          <div class="fz-opt__choices">
+            {TOPPINGS.map((t) => (
+              <label class="fz-opt__chip">
+                <input type="checkbox" name="bm-top" value={t.id} />
+                <span>
+                  {c.toppings[t.id]}
+                  <small class="bm__hint">{c.hints[t.id]}</small>
+                </span>
+                <em>{deltaText(t.delta)}</em>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="bm__sum" data-reveal>
+          <p class="bm__total">
+            <span>{c.total}</span>
+            <strong data-total aria-live="polite">{initialPrice}</strong>
+          </p>
+          <a class="fz-btn fz-btn--wa" href={initialLink} data-bm-cta>
+            {c.orderCta}
+          </a>
+        </div>
+        <p class="fz-small bm__note">{c.note}</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bm {
+    padding-block: clamp(44px, 7vw, 80px);
+    background: var(--fz-paper);
+    border-block: 1px solid var(--fz-line);
+  }
+  .bm__in {
+    display: grid;
+    gap: 28px;
+  }
+  .bm__grid {
+    display: grid;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .bm__grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+    .bm__art {
+      position: sticky;
+      top: calc(var(--fz-header) + 16px);
+    }
+  }
+  .bm__art {
+    width: min(100%, 340px);
+    aspect-ratio: 1;
+    justify-self: center;
+  }
+  .bm__art svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .bm__dough {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.45s var(--fz-ease);
+  }
+  .bm__art[data-size='large'] .bm__dough {
+    transform: scale(1.06);
+  }
+  .bm__dough [data-top] {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .bm__dough [data-top].is-on {
+    opacity: 1;
+  }
+  .bm__form {
+    display: grid;
+    gap: 26px;
+    min-width: 0;
+  }
+  .bm__group {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .bm__group legend {
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .bm .fz-opt__chip {
+    min-height: 52px;
+  }
+  .bm__hint {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 400;
+    color: var(--fz-ink2);
+  }
+  .bm__note {
+    color: var(--fz-ink2);
+  }
+  .bm__sum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 20px;
+    padding: 18px 20px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 22px;
+    background: var(--fz-cream);
+  }
+  .bm__total {
+    display: grid;
+    gap: 2px;
+  }
+  .bm__total span {
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .bm__total strong {
+    font-family: var(--fz-display);
+    font-size: 1.9rem;
+    line-height: 1.1;
+    font-variant-numeric: lining-nums;
+  }
+  .bm__sum .fz-btn {
+    min-height: 52px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bm__dough,
+    .bm__dough [data-top] {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { cleanToppings, formatJod, priceFor, waLink, type ToppingId } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-bm]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let copy: Copy;
+    try {
+      copy = JSON.parse(el.dataset.copy ?? '') as Copy;
+    } catch {
+      return;
+    }
+    const base = Number(el.dataset.base) || 0;
+    const currency = el.dataset.currency ?? '';
+    const digits = el.dataset.wa ?? '';
+    const art = el.querySelector<HTMLElement>('[data-art]');
+    const totalEl = el.querySelector<HTMLElement>('[data-total]');
+    const cta = el.querySelector<HTMLAnchorElement>('[data-bm-cta]');
+    const sizes = Array.from(el.querySelectorAll<HTMLInputElement>('input[name="bm-size"]'));
+    const toppingBoxes = Array.from(el.querySelectorAll<HTMLInputElement>('input[name="bm-top"]'));
+    if (!art || !totalEl || !cta) return;
+    const picture = art;
+    const totalOut = totalEl;
+    const link = cta;
+
+    function render() {
+      const size = sizes.find((s) => s.checked)?.value ?? 'regular';
+      const toppings = cleanToppings(toppingBoxes.filter((b) => b.checked).map((b) => b.value));
+      const total = priceFor(base, size, toppings);
+      const price = formatJod(total, currency);
+
+      picture.dataset.size = size;
+      picture.querySelectorAll<SVGElement>('[data-top]').forEach((g) => {
+        g.classList.toggle('is-on', toppings.includes(g.dataset.top as ToppingId));
+      });
+      totalOut.textContent = price;
+
+      const sizeName = copy.sizes[size as keyof Copy['sizes']] ?? size;
+      const names = toppings.map((id) => copy.toppings[id]);
+      const text = [
+        copy.waIntro,
+        copy.waSize.replace('{size}', sizeName),
+        copy.waToppings.replace('{list}', names.length ? names.join(copy.listSep) : copy.waNone),
+        copy.waTotal.replace('{price}', price),
+      ].join('\n');
+      link.href = waLink(digits, text);
+    }
+
+    el.querySelector('[data-bm-form]')?.addEventListener('change', render);
+    render();
+  }
+</script>

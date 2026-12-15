@@ -6,6 +6,8 @@ import StepArt from './StepArt.astro';
 import MapArt from './MapArt.astro';
 import Logo from './Logo.astro';
 import Photo from '../Photo.astro';
+import BuildManousheh from '../features/build-manousheh/BuildManousheh.astro';
+import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
 
 interface Props {
@@ -282,6 +284,8 @@ const pinIco =
         </div>
       </header>
 
+      <BuildManousheh lang={lang} base={menuItems.find((i) => i.id === 'zaatar')?.price ?? 0.5} currency={t.menu.currency} waDigits={waDigits} />
+
       <nav class="fz-tabs" aria-label={t.menu.tabsLabel}>
         <div class="fz-wrap">
           <div class="fz-tabs__row" data-tabs>
@@ -526,6 +530,7 @@ const pinIco =
         <p class="fz-footer__word"><Logo lang={lang} tone="light" size={64} /></p>
         <p class="fz-body">{t.footer.tagline}</p>
         <a class="fz-btn fz-btn--cream" href="#/menu">{t.footer.orderCta}<span set:html={arrow} /></a>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
       </div>
       <div>
         <h2 class="fz-footer__h">{t.footer.hoursTitle}</h2>
