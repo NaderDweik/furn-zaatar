@@ -2,6 +2,8 @@
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import ShareBasket from '../features/share-basket/ShareBasket.astro';
 import ShareLink from '../features/share-basket/ShareLink.astro';
+import StandingOrders from '../features/standing-orders/StandingOrders.astro';
+import StandingLink from '../features/standing-orders/StandingLink.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -338,6 +340,7 @@ const pinIco =
       <RamadanSchedule lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
       <MenuSearch lang={lang} items={searchItems} />
       <Reorder lang={lang} names={itemNames} />
+      <StandingLink lang={lang} />
       <SurpriseMe lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, cat: m.cat as string, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
 
       <div class="fz-wrap fz-menu">
@@ -587,6 +590,7 @@ const pinIco =
     <OfflineApp lang={lang} />
     <PrivacyCentre lang={lang} />
     <ShareBasket lang={lang} />
+    <StandingOrders lang={lang} />
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
         <div class="fz-wrap fz-pagehead__in">

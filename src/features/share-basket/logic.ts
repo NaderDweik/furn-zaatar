@@ -77,3 +77,29 @@ export function unitPrice(l: Line, catalog: Catalog): number {
 export const lineTotal = (l: Line, catalog: Catalog) => round3(unitPrice(l, catalog) * l.qty);
 export const basketTotal = (lines: readonly Line[], catalog: Catalog) => round3(lines.reduce((s, l) => s + lineTotal(l, catalog), 0));
 export const piecesIn = (lines: readonly Line[]) => lines.reduce((s, l) => s + l.qty, 0);
+
+export type Names = { items: Record<string, string>; sizes: Record<string, string>; extras: Record<string, string>; currency: string };
+
+/** The catalog the rest of the site uses, built from the menu items and their option rules (content.ts). */
+export function catalogFrom(
+  items: readonly { id: string; cat: string; price: number }[],
+  rules: Readonly<Record<string, { sizes: readonly Choice[]; extras: readonly Choice[] } | undefined>>,
+): Catalog {
+  return Object.fromEntries(items.map((m) => [m.id, { price: m.price, sizes: [...(rules[m.cat]?.sizes ?? [])], extras: [...(rules[m.cat]?.extras ?? [])] }]));
+}
+
+/** The basket as the cart stores it. Lines that are not valid on the menu any more are dropped one by one. */
+export function cartLines(text: string | null, catalog: Catalog): Line[] {
+  try {
+    const raw: unknown = JSON.parse(text ?? 'null');
+    return Array.isArray(raw) ? raw.flatMap((r) => cleanLines([r], catalog) ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "2 × Akkawi cheese" and "Large · Extra oil" for one basket line. */
+export function lineLabel(l: Line, names: Names): { title: string; options: string } {
+  const options = [l.size ? names.sizes[l.size] ?? '' : '', ...l.extras.map((e) => names.extras[e] ?? '')].filter(Boolean).join(' · ');
+  return { title: `${l.qty} × ${names.items[l.id] ?? l.id}`, options };
+}
