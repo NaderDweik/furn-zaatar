@@ -44,6 +44,7 @@ export const meta: DemoMeta = {
       'Baking sessions: live places for the next two weeks, from the site\'s own API',
       'Session booking with a code in one short form',
       'Guests move or cancel a session with a code or a private link',
+      'A staff desk with a safe sign-in and today at a glance',
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
@@ -71,12 +72,13 @@ export const meta: DemoMeta = {
       'جلسات الخَبز: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
       'حجز الجلسات بنموذج قصير مع رمز للحجز',
       'نقل حجز الجلسة أو إلغاؤه برمز أو رابط خاص',
+      'مكتب للفريق بتسجيل دخول آمن وملخص لليوم',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share', 'standing', 'year', 'sessions', 'manage'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share', 'standing', 'year', 'sessions', 'manage', 'desk'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket', 'Standing order', 'Your bread year', 'Baking sessions', 'My session booking'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك', 'الطلب الثابت', 'سنة خبزك', 'جلسات الخَبز', 'حجز الجلسة'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket', 'Standing order', 'Your bread year', 'Baking sessions', 'My session booking', 'Bakery desk (team)'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك', 'الطلب الثابت', 'سنة خبزك', 'جلسات الخَبز', 'حجز الجلسة', 'مكتب الفرن (للفريق)'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },
