@@ -7,4 +7,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/privacy', en: 'Your data', ar: 'بياناتك' },
   { hash: '#/share', en: 'Share your basket', ar: 'شارك سلتك' },
   { hash: '#/standing', en: 'Standing order', ar: 'الطلب الثابت' },
+  { hash: '#/year', en: 'Your bread year', ar: 'سنة خبزك' },
 ];
