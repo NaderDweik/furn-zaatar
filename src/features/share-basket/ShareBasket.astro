@@ -1,0 +1,243 @@
+---
+// The share view: your basket as a link, and a friend's basket opened from a link, shown as a paper ticket.
+import type { Lang } from '../../types';
+import { content, menuItems, optionRules, type CategoryId, type ItemId } from '../../site/content';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const t = content[lang];
+const catalog = Object.fromEntries(
+  menuItems.map((m) => {
+    const rule = optionRules[m.cat as CategoryId];
+    return [m.id, { price: m.price, sizes: rule?.sizes ?? [], extras: rule?.extras ?? [] }];
+  }),
+);
+const names = {
+  items: Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name])),
+  sizes: t.options.sizeNames,
+  extras: t.options.extraNames,
+  currency: t.menu.currency,
+};
+---
+<section class="fz-view kt-view sb" data-view="share" aria-labelledby="sb-h" hidden>
+  <div class="fz-wrap" data-sb data-copy={JSON.stringify(s)} data-catalog={JSON.stringify(catalog)} data-names={JSON.stringify(names)}>
+    <p class="fz-kicker">{s.kicker}</p>
+    <h1 class="fz-h1" id="sb-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="sb__grid">
+      <section class="kt-card" aria-labelledby="sb-mine-h">
+        <h2 id="sb-mine-h">{s.mineTitle}</h2>
+        <ul class="kt-list" data-sb-mine></ul>
+        <p data-sb-empty>{s.mineEmpty}</p>
+        <p><a class="sb__menu" href="#/menu" data-sb-menu>{s.menuLink}</a></p>
+        <p class="sb__sum" data-sb-mine-sum><span>{s.total}</span><strong data-sb-mine-total></strong></p>
+        <button class="fz-btn fz-btn--primary" type="button" data-sb-make>{s.make}</button>
+        <div class="sb__linkbox" data-sb-linkbox hidden>
+          <label class="kt-field">{s.linkLabel}<input type="text" readonly data-sb-link /></label>
+          <button class="fz-btn fz-btn--ghost" type="button" data-sb-copy>{s.copy}</button>
+        </div>
+        <p class="sb__note">{s.note}</p>
+      </section>
+
+      <section class="sb__ticket" aria-labelledby="sb-friend-h" data-sb-friend>
+        <div class="sb__stamp" aria-hidden="true"><span>{s.stamp}</span></div>
+        <p class="sb__tag">{s.ticket}</p>
+        <h2 id="sb-friend-h">{s.friendTitle}</h2>
+        <p data-sb-idle>{s.friendIdle}</p>
+        <p data-sb-bad hidden>{s.friendBad}</p>
+        <div data-sb-ok hidden>
+          <ul class="sb__lines" data-sb-lines></ul>
+          <p class="sb__sum"><span>{s.friendTotal}</span><strong data-sb-total></strong></p>
+          <p class="sb__note">{s.friendNote}</p>
+          <button class="fz-btn fz-btn--primary" type="button" data-sb-add>{s.add}</button>
+        </div>
+      </section>
+    </div>
+    <p class="kt-status" role="status" aria-live="polite" data-sb-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .sb__grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .sb .sb__menu { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+  .sb .sb__sum { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 16px; padding-top: 12px; border-top: 1px solid var(--fz-line); }
+  .sb .sb__sum strong { font-family: var(--fz-display); font-size: 1.2rem; }
+  .sb .sb__note { margin-top: 14px; font-size: 0.9rem; color: var(--fz-ink2); }
+  .sb .sb__linkbox { display: grid; gap: 10px; margin: 16px 0 4px; }
+  .sb .sb__linkbox .kt-field input { font-size: 0.95rem; overflow-wrap: anywhere; }
+  .sb .kt-list li small { display: block; color: var(--fz-ink2); font-size: 0.88rem; }
+  .sb__ticket {
+    position: relative;
+    min-width: 0;
+    padding: 28px clamp(18px, 3vw, 26px) 24px;
+    background: var(--fz-paper);
+    color: var(--fz-ink);
+    border: 2px solid var(--fz-ink);
+    border-radius: 6px 6px 22px 22px;
+    box-shadow: 8px 8px 0 var(--fz-sesame);
+  }
+  .sb__ticket::before {
+    content: '';
+    position: absolute;
+    inset-inline: 14px;
+    top: 12px;
+    border-top: 2px dashed var(--fz-line);
+  }
+  .sb__ticket h2 { margin: 10px 0 12px; font-family: var(--fz-display); font-size: clamp(1.35rem, 2.6vw, 1.6rem); line-height: 1.2; }
+  .sb__ticket p { margin: 0 0 12px; line-height: 1.6; }
+  .sb__tag { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fz-brick); }
+  .sb__stamp {
+    float: inline-end;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin: -8px -6px 6px 14px;
+    border: 2.5px double var(--fz-brick);
+    border-radius: 50%;
+    color: var(--fz-brick);
+    transform: rotate(-12deg);
+    text-align: center;
+  }
+  .sb__stamp span { max-width: 9ch; font-family: var(--fz-display); font-size: 0.8rem; font-weight: 700; line-height: 1.1; }
+  .sb__lines { list-style: none; margin: 0 0 14px; padding: 0; }
+  .sb__lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--fz-line); overflow-wrap: anywhere; }
+  .sb__lines small { display: block; color: var(--fz-ink2); font-size: 0.88rem; }
+  .sb__lines b { font-weight: 700; white-space: nowrap; }
+  .sb [data-sb-ok] .sb__sum { border-top: 2px solid var(--fz-ink); }
+  .sb [data-sb-ok] .fz-btn { margin-top: 6px; }
+  .sb [data-sb-make]:disabled { opacity: 0.5; cursor: not-allowed; }
+  .sb [hidden] { display: none !important; }
+  .sb .kt-status { min-height: 1.6em; }
+</style>
+
+<script>
+  import { basketTotal, cleanLines, decodeBasket, encodeBasket, lineTotal, piecesIn, type Catalog, type Line } from './logic';
+  import type { en } from './strings';
+
+  const CART_KEY = 'furn-zaatar:cart';
+  type Names = { items: Record<string, string>; sizes: Record<string, string>; extras: Record<string, string>; currency: string };
+  const root = document.querySelector<HTMLElement>('[data-sb]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    const s = JSON.parse(el.dataset.copy ?? '{}') as typeof en;
+    const catalog = JSON.parse(el.dataset.catalog ?? '{}') as Catalog;
+    const names = JSON.parse(el.dataset.names ?? '{}') as Names;
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
+    const fill = (str: string, m: Record<string, string | number>) => str.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+    const money = (n: number) => `${n.toFixed(2)} ${names.currency}`;
+    const [mine, mineEmpty, mineSum, mineTotal, make, linkBox, link, copy, status] = [
+      $('[data-sb-mine]'), $('[data-sb-empty]'), $('[data-sb-mine-sum]'), $('[data-sb-mine-total]'),
+      $<HTMLButtonElement>('[data-sb-make]'), $('[data-sb-linkbox]'), $<HTMLInputElement>('[data-sb-link]'),
+      $<HTMLButtonElement>('[data-sb-copy]'), $('[data-sb-status]'),
+    ];
+    const [idle, bad, ok, lines, friendTotal, add] = [
+      $('[data-sb-idle]'), $('[data-sb-bad]'), $('[data-sb-ok]'), $('[data-sb-lines]'),
+      $('[data-sb-total]'), $<HTMLButtonElement>('[data-sb-add]'),
+    ];
+    let friend: Line[] = [];
+
+    const optText = (l: Line) => [l.size ? names.sizes[l.size] : '', ...l.extras.map((e) => names.extras[e])].filter(Boolean).join(' · ');
+
+    /** One row: quantity and name, options under it, the line price on the right. */
+    function row(l: Line): HTMLLIElement {
+      const li = document.createElement('li');
+      const left = document.createElement('span');
+      const title = document.createElement('b');
+      title.textContent = `${l.qty} × ${names.items[l.id] ?? l.id}`;
+      left.append(title);
+      const opts = optText(l);
+      if (opts) {
+        const small = document.createElement('small');
+        small.textContent = opts;
+        left.append(small);
+      }
+      const price = document.createElement('span');
+      price.textContent = money(lineTotal(l, catalog));
+      li.append(left, price);
+      return li;
+    }
+
+    /** The visitor's own basket, read from the same storage the cart uses. Bad lines are skipped. */
+    function readCart(): Line[] {
+      try {
+        const raw: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) ?? 'null');
+        return Array.isArray(raw) ? raw.flatMap((r) => cleanLines([r], catalog) ?? []) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function renderMine() {
+      const list = readCart();
+      mine.replaceChildren(...list.map(row));
+      mineEmpty.hidden = list.length > 0;
+      mineSum.hidden = list.length === 0;
+      make.disabled = list.length === 0;
+      mineTotal.textContent = money(basketTotal(list, catalog));
+    }
+
+    function renderFriend() {
+      const m = /[?&]d=([^&#]*)/.exec(window.location.hash);
+      if (!m) {
+        friend = [];
+        [idle, ok, bad].forEach((x, i) => (x.hidden = i !== 0));
+        return;
+      }
+      let decoded: Line[] | null = null;
+      try {
+        decoded = decodeBasket(m[1], catalog);
+      } catch {
+        decoded = null;
+      }
+      friend = decoded ?? [];
+      idle.hidden = true;
+      bad.hidden = !!decoded;
+      ok.hidden = !decoded;
+      if (!decoded) return;
+      lines.replaceChildren(...decoded.map(row));
+      friendTotal.textContent = money(basketTotal(decoded, catalog));
+    }
+
+    make.addEventListener('click', () => {
+      const token = encodeBasket(readCart());
+      if (!token) {
+        linkBox.hidden = true;
+        status.textContent = s.tooLong;
+        return;
+      }
+      link.value = `${window.location.href.split('#')[0]}#/share?d=${token}`;
+      linkBox.hidden = false;
+      status.textContent = '';
+      copy.focus();
+    });
+
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = s.copied;
+      } catch {
+        link.focus();
+        link.select();
+        status.textContent = s.copyFail;
+      }
+    });
+
+    add.addEventListener('click', () => {
+      if (!friend.length) return;
+      const text = fill(s.added, { n: piecesIn(friend) });
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines: friend, toast: text } }));
+      status.textContent = text;
+      renderMine();
+    });
+
+    const refresh = () => {
+      renderMine();
+      renderFriend();
+    };
+    window.addEventListener('hashchange', refresh);
+    refresh();
+  }
+</script>
