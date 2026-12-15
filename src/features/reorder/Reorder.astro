@@ -1,0 +1,249 @@
+---
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+  /** Menu names by item id */
+  names: Record<string, string>;
+}
+const { lang, names } = Astro.props;
+const c = strings[lang];
+---
+<section class="rd" aria-labelledby="rd-title" data-rd data-copy={JSON.stringify(c)} data-names={JSON.stringify(names)}>
+  <div class="fz-wrap rd__in">
+    <div class="rd__head">
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="rd__title" id="rd-title">{c.title}</h2>
+    </div>
+    <div class="rd__cols">
+      <div class="rd__col">
+        <h3 class="rd__h">{c.favsLabel}</h3>
+        <ul class="rd__list" data-rd-favs></ul>
+        <p class="rd__none" data-rd-nofavs>{c.noFavs}</p>
+      </div>
+      <div class="rd__col">
+        <h3 class="rd__h">{c.pastLabel}</h3>
+        <ol class="rd__list rd__list--past" data-rd-past></ol>
+        <p class="rd__none" data-rd-nopast>{c.noPast}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Global, but every selector starts with .rd: rows are built by the script. */
+  .rd {
+    padding-block: clamp(36px, 5vw, 56px);
+    background: var(--fz-paper);
+    border-bottom: 1px solid var(--fz-line);
+  }
+  .rd__in {
+    display: grid;
+    gap: 22px;
+  }
+  .rd__head {
+    display: grid;
+    gap: 4px;
+  }
+  .rd__title {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .rd__cols {
+    display: grid;
+    gap: 28px;
+  }
+  @media (min-width: 800px) {
+    .rd__cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .rd__col {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    min-width: 0;
+  }
+  .rd__h {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .rd__none {
+    margin: 0;
+    color: var(--fz-ink2);
+    font-size: 0.92rem;
+  }
+  .rd__none[hidden] {
+    display: none;
+  }
+  .rd__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rd__list--past {
+    display: grid;
+    gap: 10px;
+  }
+  .rd__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .rd__chip:hover {
+    background: var(--fz-line);
+  }
+  .rd__list--past li {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 18px;
+    background: var(--fz-cream2);
+  }
+  .rd__list--past small {
+    color: var(--fz-ink2);
+    font-size: 0.84rem;
+  }
+  .rd__again {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--fz-ink);
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { cleanHistory, cleanFavs, pushBasket, summaryOf, type Basket, type Line } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+  const FAV_KEY = 'furn-zaatar:favs';
+  const PAST_KEY = 'furn-zaatar:past';
+
+  const root = document.querySelector<HTMLElement>('[data-rd]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let names: Record<string, string>;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const known = Object.keys(names);
+    const favsEl = el.querySelector<HTMLElement>('[data-rd-favs]');
+    const pastEl = el.querySelector<HTMLElement>('[data-rd-past]');
+    const noFavs = el.querySelector<HTMLElement>('[data-rd-nofavs]');
+    const noPast = el.querySelector<HTMLElement>('[data-rd-nopast]');
+    if (!favsEl || !pastEl || !noFavs || !noPast) return;
+
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+    const dateFmt = new Intl.DateTimeFormat(c.dateLocale, { day: 'numeric', month: 'short', year: 'numeric' });
+
+    function readFavs(): string[] {
+      try {
+        return cleanFavs(JSON.parse(window.localStorage.getItem(FAV_KEY) ?? 'null'), known);
+      } catch {
+        return [];
+      }
+    }
+    function readPast(): Basket[] {
+      try {
+        return cleanHistory(JSON.parse(window.localStorage.getItem(PAST_KEY) ?? 'null'), known);
+      } catch {
+        return [];
+      }
+    }
+    function writePast(list: Basket[]) {
+      try {
+        window.localStorage.setItem(PAST_KEY, JSON.stringify(list));
+      } catch {
+        /* storage unavailable: history lasts for this page only */
+      }
+    }
+
+    /** Hands lines to the basket (the site's cart script listens for this). */
+    function addToBasket(lines: Line[]) {
+      if (!lines.length) return;
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines, toast: c.added } }));
+    }
+
+    function render() {
+      const favs = readFavs();
+      favsEl!.replaceChildren(
+        ...favs.map((id) => {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rd__chip';
+          b.dataset.addFav = id;
+          b.setAttribute('aria-label', fill(c.addFav, { name: names[id] ?? id }));
+          b.textContent = `+ ${names[id] ?? id}`;
+          li.append(b);
+          return li;
+        }),
+      );
+      noFavs!.hidden = favs.length > 0;
+
+      const past = readPast();
+      pastEl!.replaceChildren(
+        ...past.map((basket, i) => {
+          const li = document.createElement('li');
+          const when = document.createElement('small');
+          when.textContent = fill(c.orderedOn, { date: dateFmt.format(new Date(basket.at)) });
+          const text = document.createElement('span');
+          text.textContent = summaryOf(basket.lines, names, c.itemSep);
+          const again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'rd__again';
+          again.dataset.again = String(i);
+          again.setAttribute('aria-label', fill(c.orderAgainAria, { summary: summaryOf(basket.lines, names, c.itemSep) }));
+          again.textContent = c.orderAgain;
+          li.append(when, text, again);
+          return li;
+        }),
+      );
+      noPast!.hidden = past.length > 0;
+    }
+
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const fav = t.closest<HTMLButtonElement>('[data-add-fav]');
+      const again = t.closest<HTMLButtonElement>('[data-again]');
+      if (fav) {
+        addToBasket([{ id: fav.dataset.addFav ?? '', size: '', extras: [], qty: 1 }]);
+      } else if (again) {
+        const basket = readPast()[Number(again.dataset.again)];
+        if (basket) addToBasket(basket.lines);
+      }
+    });
+
+    // The basket's checkout reports what was ordered, so it can be offered again.
+    window.addEventListener('fz:order-placed', (e) => {
+      const lines = Array.isArray((e as CustomEvent).detail) ? ((e as CustomEvent).detail as Line[]) : [];
+      writePast(pushBasket(readPast(), lines, Date.now()));
+      render();
+    });
+    window.addEventListener('fz:favs-changed', render);
+    render();
+  }
+</script>
