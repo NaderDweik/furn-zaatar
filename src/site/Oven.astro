@@ -1,0 +1,168 @@
+---
+// Hero illustration: the 1987 dome oven, fire inside, a zaatar manousheh on the peel,
+// and a strip of Levantine floor tiles. Flat fills + charcoal outlines.
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+
+const ink = '#231f1a';
+const brick = '#8c2f1b';
+const brickLt = '#a8452a';
+const brickDk = '#6e2414';
+const sesame = '#d9a441';
+const ember = '#d0562a';
+const crust = '#c98a45';
+const crustDk = '#a5652c';
+const dough = '#ecc993';
+const zaatar = '#5b6b2f';
+const cream = '#f6ead2';
+const cream2 = '#efdcb8';
+
+// voussoir bricks around the oven mouth
+const cx = 280;
+const cy = 392;
+const r1 = 112;
+const r2 = 142;
+const n = 11;
+const step = 180 / n;
+const P = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
+};
+const vous = Array.from({ length: n }, (_, i) => {
+  const a0 = 180 + i * step + 1.2;
+  const a1 = 180 + (i + 1) * step - 1.2;
+  return {
+    pts: [P(r1, a0), P(r2, a0), P(r2, a1), P(r1, a1)].join(' '),
+    fill: i === Math.floor(n / 2) ? sesame : i % 2 ? brickLt : brickDk,
+  };
+});
+
+// sesame + zaatar on the manousheh (ellipse in perspective)
+let s = 11;
+const rnd = () => {
+  s = (s * 9301 + 49297) % 233280;
+  return s / 233280;
+};
+const specks = Array.from({ length: 46 }, () => {
+  const a = rnd() * Math.PI * 2;
+  const d = Math.sqrt(rnd());
+  return { x: +(270 + Math.cos(a) * d * 76).toFixed(1), y: +(492 + Math.sin(a) * d * 17).toFixed(1), g: rnd() > 0.45 };
+});
+
+// plaster texture marks on the dome
+const marks = [
+  'M120 300 q20 -8 34 2',
+  'M400 250 q18 -6 30 4',
+  'M170 190 q16 -10 30 -4',
+  'M352 170 q14 -6 26 2',
+  'M108 400 q14 -4 24 4',
+  'M430 380 q14 -6 24 2',
+  'M250 150 q16 -6 30 0',
+];
+---
+<svg class="fz-oven" viewBox="0 0 560 580" role="img" aria-label={label}>
+  <defs>
+    <radialGradient id="fz-glow" cx="50%" cy="85%" r="70%">
+      <stop offset="0%" stop-color={sesame} stop-opacity="0.95" />
+      <stop offset="45%" stop-color={ember} stop-opacity="0.55" />
+      <stop offset="100%" stop-color={ink} stop-opacity="0" />
+    </radialGradient>
+    <clipPath id="fz-mouth">
+      <path d="M168 530 V392 A112 112 0 0 1 392 392 V530 Z" />
+    </clipPath>
+    <pattern id="fz-tilepat" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill={zaatar} />
+      <path d="M0 0 h40 v40 h-40 z" fill="none" stroke={ink} stroke-width="1.5" />
+      <circle cx="0" cy="0" r="9" fill={sesame} />
+      <circle cx="40" cy="0" r="9" fill={sesame} />
+      <circle cx="0" cy="40" r="9" fill={sesame} />
+      <circle cx="40" cy="40" r="9" fill={sesame} />
+      <ellipse cx="20" cy="11" rx="4" ry="8" fill={cream} />
+      <ellipse cx="20" cy="29" rx="4" ry="8" fill={cream} />
+      <ellipse cx="11" cy="20" rx="8" ry="4" fill={cream} />
+      <ellipse cx="29" cy="20" rx="8" ry="4" fill={cream} />
+      <circle cx="20" cy="20" r="3.5" fill={brick} />
+    </pattern>
+  </defs>
+
+  <!-- backdrop disc + dotted halo -->
+  <circle cx="280" cy="300" r="250" fill={cream2} />
+  <circle cx="280" cy="300" r="268" fill="none" stroke={ink} stroke-opacity="0.25" stroke-width="2" stroke-dasharray="1 10" stroke-linecap="round" />
+
+  <!-- chimney + smoke -->
+  <g class="fz-smoke" fill="none" stroke={ink} stroke-opacity="0.3" stroke-width="3" stroke-linecap="round">
+    <path d="M372 64 c-14 -14 10 -24 -4 -38 s8 -22 -2 -30" />
+    <path d="M392 70 c-10 -12 12 -20 0 -34" stroke-opacity="0.2" />
+  </g>
+  <rect x="352" y="70" width="48" height="90" fill={brickDk} stroke={ink} stroke-width="3" />
+  <rect x="344" y="62" width="64" height="16" rx="3" fill={brick} stroke={ink} stroke-width="3" />
+
+  <!-- dome -->
+  <path d="M70 530 V318 A210 210 0 0 1 490 318 V530 Z" fill={brick} stroke={ink} stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M108 530 V330 A172 172 0 0 1 452 330" fill="none" stroke={brickLt} stroke-width="3" stroke-dasharray="26 14" />
+  <g fill="none" stroke={brickDk} stroke-width="3" stroke-linecap="round">
+    {marks.map((d) => <path d={d} />)}
+  </g>
+
+  <!-- arch bricks -->
+  {vous.map((v) => <polygon points={v.pts} fill={v.fill} stroke={ink} stroke-width="2.5" stroke-linejoin="round" />)}
+  <rect x="138" y="390" width="30" height="140" fill={brickDk} stroke={ink} stroke-width="2.5" />
+  <rect x="392" y="390" width="30" height="140" fill={brickDk} stroke={ink} stroke-width="2.5" />
+  <path d="M138 432 h30 M138 476 h30 M392 432 h30 M392 476 h30" stroke={ink} stroke-width="2" />
+
+  <!-- mouth + fire -->
+  <path d="M168 530 V392 A112 112 0 0 1 392 392 V530 Z" fill={ink} />
+  <g clip-path="url(#fz-mouth)">
+    <rect x="168" y="280" width="224" height="250" fill="url(#fz-glow)" />
+    <g class="fz-flames">
+      <path class="fz-flame fz-flame--a" d="M232 470 c-22 -30 -6 -58 10 -80 c2 22 18 26 16 46 c10 -8 10 -22 8 -32 c22 24 22 52 4 66 z" fill={ember} />
+      <path class="fz-flame fz-flame--b" d="M282 470 c-26 -36 -4 -78 22 -104 c-2 30 22 40 18 66 c10 -6 14 -18 12 -30 c18 30 12 56 -8 68 z" fill={sesame} />
+      <path class="fz-flame fz-flame--c" d="M320 472 c-14 -22 -2 -40 10 -54 c2 16 14 20 12 34 c8 -4 8 -12 8 -18 c12 18 8 32 -4 38 z" fill={ember} />
+    </g>
+    <rect x="200" y="462" width="130" height="16" rx="8" fill={crustDk} stroke={ink} stroke-width="2.5" transform="rotate(-8 265 470)" />
+    <rect x="230" y="466" width="130" height="16" rx="8" fill={crust} stroke={ink} stroke-width="2.5" transform="rotate(9 295 474)" />
+    <circle cx="214" cy="456" r="4" fill={sesame} class="fz-spark" />
+    <circle cx="350" cy="446" r="3" fill={sesame} class="fz-spark fz-spark--2" />
+  </g>
+
+  <!-- tile counter -->
+  <rect x="0" y="530" width="560" height="50" fill="url(#fz-tilepat)" />
+  <path d="M0 530 H560" stroke={ink} stroke-width="3.5" />
+
+  <!-- peel + manousheh -->
+  <g class="fz-peel">
+    <path d="M372 498 L556 448 L560 462 L378 512 Z" fill={crust} stroke={ink} stroke-width="3" stroke-linejoin="round" />
+    <ellipse cx="270" cy="500" rx="122" ry="32" fill={dough} stroke={ink} stroke-width="3" />
+    <ellipse cx="270" cy="494" rx="98" ry="24" fill={crust} stroke={ink} stroke-width="3" />
+    <ellipse cx="270" cy="492" rx="84" ry="19" fill={zaatar} />
+    {specks.map((p) => <ellipse cx={p.x} cy={p.y} rx={p.g ? 2.2 : 1.6} ry={p.g ? 1.1 : 1.2} fill={p.g ? sesame : '#3f4a1f'} />)}
+    <path d="M210 484 q30 -10 60 -10" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round" />
+    <ellipse cx="196" cy="497" rx="4" ry="2" fill={crustDk} />
+    <ellipse cx="342" cy="490" rx="5" ry="2" fill={crustDk} />
+  </g>
+
+  <!-- zaatar sprig -->
+  <g class="fz-sprig" stroke={ink} stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 300 C70 250 92 210 118 186" fill="none" />
+    {[0, 1, 2, 3, 4].map((i) => {
+      const y = 286 - i * 22;
+      const x = 66 + i * 11;
+      return (
+        <g>
+          <ellipse cx={x - 10} cy={y - 4} rx="9" ry="4.5" fill={zaatar} transform={`rotate(-35 ${x - 10} ${y - 4})`} />
+          <ellipse cx={x + 10} cy={y - 8} rx="9" ry="4.5" fill="#7d8f3a" transform={`rotate(-70 ${x + 10} ${y - 8})`} />
+        </g>
+      );
+    })}
+  </g>
+
+  <!-- sesame scatter -->
+  <g fill={sesame} stroke={ink} stroke-width="1.2">
+    <ellipse cx="470" cy="214" rx="5" ry="2.6" transform="rotate(30 470 214)" />
+    <ellipse cx="500" cy="250" rx="5" ry="2.6" transform="rotate(-20 500 250)" />
+    <ellipse cx="484" cy="180" rx="5" ry="2.6" transform="rotate(70 484 180)" />
+    <ellipse cx="52" cy="370" rx="5" ry="2.6" transform="rotate(10 52 370)" />
+  </g>
+</svg>

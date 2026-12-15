@@ -1,0 +1,197 @@
+{
+  "hero": {
+    "id": "3f4WQx_-D-k",
+    "raw": "https://images.unsplash.com/photo-1785398606272-67715fdb2dd4",
+    "w": 6423,
+    "h": 4283,
+    "color": "#260c0c",
+    "blur": "LFDHvf^49^Iq-T}?JA9vxsAENIn+",
+    "alt": {
+      "en": "Flatbreads baking on a peel in the wood-fired oven",
+      "ar": "أرغفة تُخبز على المجرفة في الفرن الحجري على الحطب"
+    },
+    "author": "Yasin Onus",
+    "authorUrl": "https://unsplash.com/@yasinonus",
+    "link": "https://unsplash.com/photos/sliced-bread-baking-in-a-fiery-wood-oven-3f4WQx_-D-k"
+  },
+  "step-fire": {
+    "id": "GnXQ0x-abPE",
+    "raw": "https://images.unsplash.com/photo-1639747542032-a65a03e6422f",
+    "w": 6240,
+    "h": 4160,
+    "color": "#260c0c",
+    "blur": "L8Gam]~pLf%LF{Rk=|sk5?kCr@M{",
+    "alt": {
+      "en": "Fire burning in the brick oven",
+      "ar": "نار مشتعلة داخل فرن الطوب"
+    },
+    "author": "Jay Gajjar",
+    "authorUrl": "https://unsplash.com/@jaygajjar",
+    "link": "https://unsplash.com/photos/a-brick-oven-with-fire-burning-inside-of-it-GnXQ0x-abPE"
+  },
+  "step-dough": {
+    "id": "Y-FYCzaV5zk",
+    "raw": "https://images.unsplash.com/photo-1652283318977-bc722abd88ca",
+    "w": 5216,
+    "h": 7824,
+    "color": "#262626",
+    "blur": "LJEx|g9u%1Ip4oM{aeNb0L-:t7Rj",
+    "alt": {
+      "en": "Hands shaping fresh dough",
+      "ar": "أيدٍ تشكّل العجين الطازج"
+    },
+    "author": "Skyler Ewing",
+    "authorUrl": "https://unsplash.com/@skylerewing",
+    "link": "https://unsplash.com/photos/a-pair-of-hands-holding-a-rock-Y-FYCzaV5zk"
+  },
+  "item-zaatar": {
+    "id": "B1AHcNg8BTU",
+    "raw": "https://images.unsplash.com/photo-1560336749-ad3058381e3f",
+    "w": 3024,
+    "h": 4032,
+    "color": "#262626",
+    "blur": "LjGR^?kXWBoLWBM|t7WB0KaeoJR*",
+    "alt": {
+      "en": "Stack of herb-topped flatbreads",
+      "ar": "كومة من فطائر الخبز المزيّنة بالأعشاب"
+    },
+    "author": "Raychan",
+    "authorUrl": "https://unsplash.com/@wx1993",
+    "link": "https://unsplash.com/photos/a-stack-of-flat-breads-sitting-on-top-of-a-counter-B1AHcNg8BTU"
+  },
+  "item-cheese": {
+    "id": "c7gG64sxAzU",
+    "raw": "https://images.unsplash.com/photo-1760888549289-c36e2f320be3",
+    "w": 2624,
+    "h": 3936,
+    "color": "#262626",
+    "blur": "LI9s;lI.9uWUofRjofjs0MsC=|jb",
+    "alt": {
+      "en": "Cheese manousheh on a wooden board",
+      "ar": "مناقيش الجبنة على لوح خشبي"
+    },
+    "author": "Rodrigo Rodrigues | WOLF Λ R T",
+    "authorUrl": "https://unsplash.com/@wolfart32",
+    "link": "https://unsplash.com/photos/hands-holding-a-small-pizza-on-a-wooden-board-c7gG64sxAzU"
+  },
+  "item-muhammara": {
+    "id": "wulsk8IGIx4",
+    "raw": "https://images.unsplash.com/photo-1761315631999-6cf840d01e59",
+    "w": 2000,
+    "h": 2997,
+    "color": "#260c0c",
+    "blur": "LLHAXy=^M|NH}?xZI:soX9kWNIRk",
+    "alt": {
+      "en": "Rustic flatbread with red pepper topping",
+      "ar": "خبز بلدي بطبقة الفلفل الأحمر"
+    },
+    "author": "Diego Arenas de Rodrigo",
+    "authorUrl": "https://unsplash.com/@diegoarenasderodrigo",
+    "link": "https://unsplash.com/photos/close-up-of-a-rustic-flatbread-with-toppings-wulsk8IGIx4"
+  },
+  "item-taboon": {
+    "id": "FR6BBBlHOsk",
+    "raw": "https://images.unsplash.com/photo-1710444448935-48ece3b2bd8a",
+    "w": 4000,
+    "h": 5000,
+    "color": "#c0a6a6",
+    "blur": "LOHnmO~WSjR*aLx]IoxatSM|%0WA",
+    "alt": {
+      "en": "Taboon flatbread loaves on a wooden board",
+      "ar": "أرغفة خبز الطابون على لوح خشبي"
+    },
+    "author": "Stephanie Sarlos",
+    "authorUrl": "https://unsplash.com/@studiostephaniesarlos",
+    "link": "https://unsplash.com/photos/a-wooden-cutting-board-topped-with-pieces-of-food-FR6BBBlHOsk"
+  },
+  "item-kaak": {
+    "id": "D3_gzP0x7hg",
+    "raw": "https://images.unsplash.com/photo-1772758632889-b3518f24a4a7",
+    "w": 7008,
+    "h": 4672,
+    "color": "#c08c73",
+    "blur": "LHJZVdRk4;t7~BoeRjaeOZn$n$R+",
+    "alt": {
+      "en": "Freshly baked ka'ak with golden crust",
+      "ar": "كعك طازج بقشرة ذهبية"
+    },
+    "author": "Yasin Onus",
+    "authorUrl": "https://unsplash.com/@yasinonus",
+    "link": "https://unsplash.com/photos/stack-of-freshly-baked-flatbreads-with-golden-crust-D3_gzP0x7hg"
+  },
+  "item-fatayer": {
+    "id": "wiML_j8CNg0",
+    "raw": "https://images.unsplash.com/photo-1629782665638-cf19de43c96a",
+    "w": 5473,
+    "h": 3649,
+    "color": "#404040",
+    "blur": "LIFOZG0f5ltS4mIp%0ofF~xZ-VxD",
+    "alt": {
+      "en": "Hand-held baked pie fresh from the oven",
+      "ar": "فطيرة مخبوزة طازجة بين اليدين"
+    },
+    "author": "Levi Meir Clancy",
+    "authorUrl": "https://unsplash.com/@levimeirclancy",
+    "link": "https://unsplash.com/photos/person-holding-bread-on-white-table-wiML_j8CNg0"
+  },
+  "item-knafeh": {
+    "id": "NzNFM69MMnI",
+    "raw": "https://images.unsplash.com/photo-1778447812923-88a9e3e6b567",
+    "w": 5616,
+    "h": 3744,
+    "color": "#f3f3f3",
+    "blur": "LpNJ^MR:?dWC?aj]M{WB.ARjRNj]",
+    "alt": {
+      "en": "Knafeh nest topped with pistachios",
+      "ar": "عش كنافة مزيّن بالفستق الحلبي"
+    },
+    "author": "Shoeib Abolhassani",
+    "authorUrl": "https://unsplash.com/@shoeibabhn",
+    "link": "https://unsplash.com/photos/a-delicate-pastry-filled-with-chopped-pistachios-NzNFM69MMnI"
+  },
+  "item-baklava": {
+    "id": "RorWhjgHcHw",
+    "raw": "https://images.unsplash.com/photo-1617806501553-d3a6a3a7b227",
+    "w": 6240,
+    "h": 4160,
+    "color": "#f3f3f3",
+    "blur": "LuP$~~Rkx_j[%MogWCay%%a|ROf6",
+    "alt": {
+      "en": "Pistachio baklava on a white plate",
+      "ar": "بقلاوة بالفستق الحلبي في صحن أبيض"
+    },
+    "author": "Ömer Haktan Bulut",
+    "authorUrl": "https://unsplash.com/@omerhaktan",
+    "link": "https://unsplash.com/photos/two-brown-bread-on-white-ceramic-plate-RorWhjgHcHw"
+  },
+  "item-tea": {
+    "id": "fG0LRiUifNI",
+    "raw": "https://images.unsplash.com/photo-1564323419405-29b0193a47c2",
+    "w": 6000,
+    "h": 4000,
+    "color": "#260c0c",
+    "blur": "L5EeA3My0hH?zn^kIq~A}n9b9v~9",
+    "alt": {
+      "en": "Hot tea in a glass cup",
+      "ar": "شاي ساخن في كوب زجاجي"
+    },
+    "author": "Kelvin Yan",
+    "authorUrl": "https://unsplash.com/@kelvinyan",
+    "link": "https://unsplash.com/photos/turkish-teacup-fG0LRiUifNI"
+  },
+  "item-coffee": {
+    "id": "TEXPLZlfd0Y",
+    "raw": "https://images.unsplash.com/photo-1569245848059-e41d83ef033c",
+    "w": 6000,
+    "h": 4000,
+    "color": "#c0c0c0",
+    "blur": "LOFYDS~W$+^h9FR4rqr?IV#:wwr]",
+    "alt": {
+      "en": "Pouring Arabic coffee from a dallah",
+      "ar": "صبّ القهوة العربية من الدلة"
+    },
+    "author": "أخٌ‌في‌الله",
+    "authorUrl": "https://unsplash.com/@mhrezaa",
+    "link": "https://unsplash.com/photos/person-holding-teapot-and-teacup-TEXPLZlfd0Y"
+  }
+}

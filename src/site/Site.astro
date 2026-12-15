@@ -1,0 +1,4101 @@
+---
+import { content, menuItems, categories, schedule, optionRules, delivery, type ItemId } from './content';
+import Food from './Food.astro';
+import Oven from './Oven.astro';
+import StepArt from './StepArt.astro';
+import MapArt from './MapArt.astro';
+import Logo from './Logo.astro';
+import Photo from '../Photo.astro';
+import { photosFor } from '../photo';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const t = content[lang];
+const ph = photosFor('furn-zaatar');
+const isAr = lang === 'ar';
+
+const money = (p: number) => `${p.toFixed(2)} ${t.menu.currency}`;
+const fill = (s: string, map: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(map[k] ?? ''));
+type MenuItem = (typeof menuItems)[number];
+const byId = new Map<string, MenuItem>(menuItems.map((i): [string, MenuItem] => [i.id, i]));
+
+const navKeys = ['home', 'menu', 'story', 'visit'] as const;
+const navHref = (k: (typeof navKeys)[number]) => (k === 'home' ? '#/' : `#/${k}`);
+
+const specials = t.home.specials.flatMap((s) => {
+  const item = byId.get(s.id);
+  return item ? [{ ...s, item }] : [];
+});
+
+const waDigits = t.visit.whatsapp.replace(/\D/g, '');
+
+const clientData = {
+  lang,
+  schedule,
+  items: menuItems.map((i) => ({ id: i.id, cat: i.cat as string, price: i.price, name: t.menu.items[i.id as ItemId].name })),
+  cfg: { rules: optionRules, minOrder: delivery.minOrder, areas: delivery.areas, wa: waDigits },
+  t: {
+    cartAria: t.cartAria,
+    status: t.status,
+    cart: t.cart,
+    order: t.order,
+    options: t.options,
+    delivery: t.delivery,
+    orderView: t.orderView,
+    menu: { add: t.menu.add, added: t.menu.added, inBasket: t.menu.inBasket, currency: t.menu.currency, viewBasket: t.menu.viewBasket, inc: t.menu.inc, dec: t.menu.dec, qty: t.menu.qty },
+    menuToggle: t.menuToggle,
+    menuToggleClose: t.menuToggleClose,
+    visit: { notices: t.visit.notices, form: t.visit.form },
+  },
+};
+
+// inline icons
+const arrow =
+  '<svg class="fz-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const bag =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 9h14l-1.2 10.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const chat =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 19.5 5.3 15A8 8 0 1 1 9 18.7L4 19.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a3.6 3.6 0 0 1-1.7-1.7l.8-1-1-2L9 9.5Z" fill="currentColor"/></svg>';
+const closeX =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const phoneIco =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.6 3.5 9 4l1.2 4-2 1.5a11 11 0 0 0 6.3 6.3l1.5-2 4 1.2.5 2.4a2 2 0 0 1-2 2.1A17 17 0 0 1 4.5 5.5a2 2 0 0 1 2.1-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const pinIco =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg>';
+---
+<div class="fz" data-fz={JSON.stringify(clientData)} data-current="home">
+  <a class="fz-skip" href="#fz-main" data-skip>{t.skip}</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="fz-header" data-header>
+    <div class="fz-wrap fz-header__in">
+      <a class="fz-logo" href="#/" aria-label={t.homeAria}>
+        <Logo lang={lang} />
+      </a>
+
+      <nav class="fz-nav" aria-label={t.navLabel}>
+        <ul>
+          {navKeys.map((k) => (
+            <li><a href={navHref(k)} data-route={k} aria-current={k === 'home' ? 'page' : undefined}>{t.nav[k]}</a></li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="fz-header__end">
+        <p class="fz-status fz-status--header" data-status data-state="open">
+          <span class="fz-status__dot" aria-hidden="true"></span>
+          <span data-status-label>{t.status.open}</span>
+          <span class="fz-status__sub" data-status-sub></span>
+        </p>
+        <button class="fz-cartbtn" type="button" data-cart-open data-cart-btn aria-label={fill(t.cartAria, { n: 0 })}>
+          <span set:html={bag} />
+          <span class="fz-cartbtn__label">{t.cartBtn}</span>
+          <span class="fz-badge is-empty" data-cart-count aria-hidden="true">0</span>
+        </button>
+        <button class="fz-burger" type="button" aria-expanded="false" aria-controls="fz-mnav" data-burger aria-label={t.menuToggle}>
+          <span class="fz-burger__lines" aria-hidden="true"><span></span><span></span></span>
+          <span data-burger-label>{t.menuToggle}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="fz-mnav" id="fz-mnav" data-mnav hidden>
+      <nav aria-label={t.navLabel}>
+        <ul>
+          {navKeys.map((k, i) => (
+            <li>
+              <a href={navHref(k)} data-route={k} aria-current={k === 'home' ? 'page' : undefined}>
+                <span class="fz-mnav__n">0{i + 1}</span>
+                {t.nav[k]}
+                <span set:html={arrow} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p class="fz-status" data-status data-state="open">
+        <span class="fz-status__dot" aria-hidden="true"></span>
+        <span data-status-label>{t.status.open}</span>
+        <span class="fz-status__sub" data-status-sub></span>
+      </p>
+    </div>
+  </header>
+
+  <main id="fz-main" tabindex="-1">
+    <!-- ============ HOME ============ -->
+    <div class="fz-view" data-view="home">
+      <section class="fz-hero" aria-labelledby="fz-home-title">
+        <div class="fz-wrap fz-hero__grid">
+          <div class="fz-hero__text">
+            <p class="fz-eyebrow" data-reveal>{t.home.eyebrow}</p>
+            <h1 class="fz-h1" id="fz-home-title" tabindex="-1" data-reveal>
+              <span>{t.home.titleA}</span>
+              <span>{t.home.titleB} <em>{t.home.titleEm}</em></span>
+            </h1>
+            <p class="fz-lede" data-reveal>{t.home.lede}</p>
+            <div class="fz-ctas" data-reveal>
+              <a class="fz-btn fz-btn--primary" href="#/menu">{t.home.ctaPrimary}<span set:html={arrow} /></a>
+              <a class="fz-btn fz-btn--ghost" href="#/story">{t.home.ctaSecondary}</a>
+            </div>
+            <p class="fz-status fz-status--lg" data-status data-state="open" data-reveal>
+              <span class="fz-status__dot" aria-hidden="true"></span>
+              <span data-status-label>{t.status.open}</span>
+              <span class="fz-status__sub" data-status-sub></span>
+            </p>
+          </div>
+          <div class="fz-hero__art" data-reveal>
+            {ph.hero ? (
+              <div class="fz-hero__frame">
+                <Photo p={ph.hero} lang={lang} ar={560 / 580} width={560} sizes="(min-width: 900px) 40vw, 100vw" priority />
+              </div>
+            ) : (
+              <Oven label={t.home.heroAlt} />
+            )}
+            <svg class="fz-stamp" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+              <defs>
+                <path id="fz-stamp-path" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0" />
+              </defs>
+              <circle cx="100" cy="100" r="97" fill="#d9a441" stroke="#231f1a" stroke-width="3" />
+              <circle cx="100" cy="100" r="56" fill="none" stroke="#231f1a" stroke-width="2" stroke-dasharray="2 5" />
+              <g class="fz-stamp__ring">
+                {isAr ? (
+                  <text font-size="19" fill="#231f1a"><textPath href="#fz-stamp-path">{t.home.stamp}</textPath></text>
+                ) : (
+                  <text font-size="14" font-weight="700" fill="#231f1a"><textPath href="#fz-stamp-path" textLength="458" lengthAdjust="spacing">{t.home.stamp}</textPath></text>
+                )}
+              </g>
+              <path d="M76 124V100a24 24 0 0 1 48 0v24Z" fill="#8c2f1b" stroke="#231f1a" stroke-width="3" />
+              <path d="M90 124v-14a10 10 0 0 1 20 0v14Z" fill="#231f1a" />
+              <path d="M100 122c-5-3-4-8 0-11 4 3 5 8 0 11Z" fill="#f6ead2" />
+            </svg>
+          </div>
+        </div>
+        <dl class="fz-wrap fz-facts">
+          {t.home.facts.map((f) => (
+            <div data-reveal>
+              <dt>{f.l}</dt>
+              <dd>{f.n}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div class="fz-ticker" aria-hidden="true">
+        <div class="fz-ticker__track">
+          {[0, 1].map(() => (
+            <ul>
+              {t.home.ticker.map((w) => <li>{w}</li>)}
+            </ul>
+          ))}
+        </div>
+      </div>
+
+      <section class="fz-section fz-specials" aria-labelledby="fz-specials-title">
+        <div class="fz-wrap">
+          <header class="fz-sechead" data-reveal>
+            <p class="fz-kicker">{t.home.specialsKicker}</p>
+            <h2 class="fz-h2" id="fz-specials-title">{t.home.specialsTitle}</h2>
+            <p class="fz-sechead__note">{t.home.specialsNote}</p>
+          </header>
+          <ul class="fz-tags">
+            {specials.map((s) => {
+              const it = t.menu.items[s.item.id as ItemId];
+              return (
+                <li class="fz-tag" data-item={s.item.id} data-reveal>
+                  <span class="fz-tag__hole" aria-hidden="true"></span>
+                  <p class="fz-tag__note">{s.note}</p>
+                  <Food kind={s.item.art} plate={s.item.plate} lang={lang} class="fz-tag__art" />
+                  <h3 class="fz-tag__name">{it.name}</h3>
+                  <p class="fz-tag__desc">{it.desc}</p>
+                  <div class="fz-tag__foot">
+                    <span class="fz-price">{money(s.item.price)}</span>
+                    <button class="fz-add" type="button" data-add aria-label={fill(t.menu.addAria, { name: it.name })}>
+                      <span data-add-label>{t.menu.add}</span>
+                    </button>
+                  </div>
+                  <p class="fz-inbasket" data-in-basket hidden></p>
+                </li>
+              );
+            })}
+          </ul>
+          <a class="fz-link" href="#/menu" data-reveal>{t.home.allMenu}<span set:html={arrow} /></a>
+        </div>
+      </section>
+
+      <section class="fz-section fz-ovenband fz-dark" aria-labelledby="fz-oven-title">
+        <div class="fz-wrap fz-ovenband__grid">
+          <div class="fz-ovenband__art" data-reveal>
+            <div class="fz-arch fz-arch--ink"><StepArt kind="fire" lang={lang} /></div>
+            <p class="fz-bigstat"><span>{t.home.ovenStatN}</span>{t.home.ovenStatL}</p>
+          </div>
+          <div class="fz-ovenband__text" data-reveal>
+            <p class="fz-kicker">{t.home.ovenKicker}</p>
+            <h2 class="fz-h2" id="fz-oven-title">{t.home.ovenTitle}</h2>
+            <p class="fz-body">{t.home.ovenBody}</p>
+            <a class="fz-link fz-link--light" href="#/story">{t.home.ovenLink}<span set:html={arrow} /></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="fz-section fz-duo" aria-label={`${t.home.hoursKicker} · ${t.home.visitKicker}`}>
+        <div class="fz-wrap fz-duo__grid">
+          <article class="fz-duo__card fz-duo__card--hours" data-reveal>
+            <p class="fz-kicker">{t.home.hoursKicker}</p>
+            <p class="fz-duo__big" aria-hidden="true">06:00</p>
+            <h2 class="fz-h3">{t.home.hoursTitle}</h2>
+            <ul class="fz-duo__lines">
+              {t.home.hoursLines.map((l) => <li>{l}</li>)}
+            </ul>
+            <p class="fz-status" data-status data-state="open">
+              <span class="fz-status__dot" aria-hidden="true"></span>
+              <span data-status-label>{t.status.open}</span>
+              <span class="fz-status__sub" data-status-sub></span>
+            </p>
+          </article>
+          <article class="fz-duo__card fz-duo__card--visit fz-dark" data-reveal>
+            <p class="fz-kicker">{t.home.visitKicker}</p>
+            <h2 class="fz-h3">{t.home.visitTitle}</h2>
+            <p class="fz-body">{t.home.visitBody}</p>
+            <div class="fz-duo__map"><MapArt labels={t.visit.map} /></div>
+            <a class="fz-btn fz-btn--cream" href="#/visit">{t.home.visitLink}<span set:html={arrow} /></a>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ MENU ============ -->
+    <div class="fz-view" data-view="menu" hidden>
+      <header class="fz-pagehead">
+        <div class="fz-wrap fz-pagehead__in">
+          <div>
+            <p class="fz-kicker" data-reveal>{t.menu.kicker}</p>
+            <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.menu.title}</h1>
+            <p class="fz-lede" data-reveal>{t.menu.lede}</p>
+          </div>
+          <div class="fz-pagehead__plates" aria-hidden="true" data-reveal>
+            <Food kind="man-zaatar" plate="#e9dcae" lang={lang} />
+            <Food kind="kaak" plate="#f1d3bd" lang={lang} />
+            <Food kind="tea" plate="#efdcb8" lang={lang} />
+          </div>
+        </div>
+      </header>
+
+      <nav class="fz-tabs" aria-label={t.menu.tabsLabel}>
+        <div class="fz-wrap">
+          <div class="fz-tabs__row" data-tabs>
+            {categories.map((c, i) => (
+              <button type="button" class="fz-tab" data-tab={c} aria-current={i === 0 ? 'true' : 'false'}>{t.menu.cats[c]}</button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <div class="fz-wrap fz-menu">
+        {categories.map((c, ci) => (
+          <section class="fz-cat" id={`fz-cat-${c}`} data-cat={c} aria-labelledby={`fz-cat-h-${c}`}>
+            <header class="fz-cat__head" data-reveal>
+              <span class="fz-cat__n" aria-hidden="true">0{ci + 1}</span>
+              <h2 class="fz-h2" id={`fz-cat-h-${c}`}>{t.menu.cats[c]}</h2>
+              <p class="fz-cat__note">{t.menu.catNotes[c]}</p>
+            </header>
+            <ul class="fz-grid">
+              {menuItems
+                .filter((m) => m.cat === c)
+                .map((m) => {
+                  const it = t.menu.items[m.id as ItemId];
+                  return (
+                    <li class="fz-card" data-item={m.id} data-reveal>
+                      <div class="fz-card__art">
+                        <Food kind={m.art} plate={m.plate} lang={lang} />
+                        {it.tag && <span class="fz-chip">{it.tag}</span>}
+                      </div>
+                      <div class="fz-card__body">
+                        <h3 class="fz-card__name">{it.name}</h3>
+                        <p class="fz-card__desc">{it.desc}</p>
+                        <p class="fz-inbasket" data-in-basket hidden></p>
+                      </div>
+                      <div class="fz-card__foot">
+                        <span class="fz-price">{money(m.price)}</span>
+                        <button class="fz-add" type="button" data-add aria-haspopup="dialog" aria-label={fill(t.menu.addAria, { name: it.name })}>
+                          <span data-add-label>{t.menu.add}</span>
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        ))}
+        <p class="fz-allergens">{t.menu.allergens}</p>
+      </div>
+    </div>
+
+    <!-- ============ STORY ============ -->
+    <div class="fz-view" data-view="story" hidden>
+      <header class="fz-pagehead fz-pagehead--story">
+        <div class="fz-wrap">
+          <p class="fz-kicker" data-reveal>{t.story.kicker}</p>
+          <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.story.title} <em>{t.story.titleEm}</em></h1>
+          <p class="fz-lede fz-lede--wide" data-reveal>{t.story.lede}</p>
+        </div>
+      </header>
+
+      <ol class="fz-wrap fz-steps">
+        {t.story.steps.map((s, i) => (
+          <li class="fz-stepcard" data-reveal>
+            <div class={`fz-arch fz-arch--${['dough', 'zaatar', 'fire'][i]}`}>
+              <StepArt kind={(['dough', 'zaatar', 'fire'] as const)[i]} lang={lang} />
+            </div>
+            <p class="fz-stepcard__n" aria-hidden="true">{s.n}</p>
+            <h2 class="fz-h3">{s.title}</h2>
+            <p class="fz-stepcard__time">{s.time}</p>
+            <p class="fz-body">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <figure class="fz-wrap fz-quote" data-reveal>
+        <blockquote><p>{t.story.quote}</p></blockquote>
+        <figcaption>{t.story.quoteBy}</figcaption>
+      </figure>
+
+      <section class="fz-wrap fz-timeline" aria-labelledby="fz-tl-title">
+        <h2 class="fz-h2" id="fz-tl-title" data-reveal>{t.story.timelineTitle}</h2>
+        <ol>
+          {t.story.timeline.map((e) => (
+            <li data-reveal>
+              <span class="fz-timeline__y">{e.y}</span>
+              <p>{e.t}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="fz-ctaband fz-dark">
+        <div class="fz-wrap fz-ctaband__in">
+          <h2 class="fz-h2">{t.story.ctaTitle}</h2>
+          <a class="fz-btn fz-btn--cream" href="#/menu">{t.story.cta}<span set:html={arrow} /></a>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ VISIT ============ -->
+    <div class="fz-view" data-view="visit" hidden>
+      <header class="fz-pagehead">
+        <div class="fz-wrap">
+          <p class="fz-kicker" data-reveal>{t.visit.kicker}</p>
+          <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.visit.title} <em>{t.visit.titleEm}</em></h1>
+          <p class="fz-lede" data-reveal>{t.visit.lede}</p>
+        </div>
+      </header>
+
+      <div class="fz-wrap fz-visit">
+        <div class="fz-visit__map" data-reveal>
+          <MapArt labels={t.visit.map} />
+          <p class="fz-visit__getting">{t.visit.gettingHere}</p>
+        </div>
+
+        <div class="fz-visit__info">
+          <section class="fz-panel" aria-labelledby="fz-hours-title" data-reveal>
+            <div class="fz-panel__head">
+              <h2 class="fz-h3" id="fz-hours-title">{t.visit.hoursTitle}</h2>
+              <p class="fz-status" data-status data-state="open">
+                <span class="fz-status__dot" aria-hidden="true"></span>
+                <span data-status-label>{t.status.open}</span>
+                <span class="fz-status__sub" data-status-sub></span>
+              </p>
+            </div>
+            <table class="fz-hours">
+              <tbody>
+                {t.visit.hoursRows.map((r) => (
+                  <tr data-day={r.day}>
+                    <th scope="row">{r.d} <span class="fz-today">{t.visit.todayChip}</span></th>
+                    <td>{r.h}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="fz-small">{t.visit.hoursNote}</p>
+          </section>
+
+          <section class="fz-panel fz-panel--split" data-reveal>
+            <div>
+              <h2 class="fz-h3">{t.visit.addressTitle}</h2>
+              <address>
+                {t.visit.addressLines.map((l) => <span>{l}</span>)}
+              </address>
+            </div>
+            <div>
+              <h2 class="fz-h3">{t.visit.contactTitle}</h2>
+              <dl class="fz-contact">
+                <div><dt>{t.visit.phoneLabel}</dt><dd dir="ltr">{t.visit.phone}</dd></div>
+                <div><dt>{t.visit.waLabel}</dt><dd dir="ltr">{t.visit.whatsapp}</dd></div>
+                <div><dt>{t.visit.emailLabel}</dt><dd dir="ltr">{t.visit.email}</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <div class="fz-actions" data-reveal>
+            <button class="fz-btn fz-btn--primary" type="button" data-notice="whatsapp"><span set:html={chat} />{t.visit.actions.whatsapp}</button>
+            <button class="fz-btn fz-btn--ghost" type="button" data-notice="call"><span set:html={phoneIco} />{t.visit.actions.call}</button>
+            <button class="fz-btn fz-btn--ghost" type="button" data-notice="directions"><span set:html={pinIco} />{t.visit.actions.directions}</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="fz-wrap fz-catering" aria-labelledby="fz-cat-title">
+        <div class="fz-catering__card" data-reveal>
+          <div class="fz-catering__text">
+            <Food kind="baklava" plate="#f6ead2" lang={lang} class="fz-catering__art" />
+            <h2 class="fz-h2" id="fz-cat-title">{t.visit.cateringTitle}</h2>
+            <p class="fz-body">{t.visit.cateringBody}</p>
+          </div>
+          <form class="fz-form" data-catering-form novalidate>
+            <div class="fz-field">
+              <label for="fz-c-name">{t.cart.name}</label>
+              <input id="fz-c-name" name="name" type="text" autocomplete="name" placeholder={t.cart.namePh} aria-describedby="fz-c-name-err" />
+              <p class="fz-err" id="fz-c-name-err" data-err hidden>{t.cart.errName}</p>
+            </div>
+            <div class="fz-field">
+              <label for="fz-c-phone">{t.cart.phone}</label>
+              <input id="fz-c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder={t.cart.phonePh} aria-describedby="fz-c-phone-err" />
+              <p class="fz-err" id="fz-c-phone-err" data-err hidden>{t.cart.errPhone}</p>
+            </div>
+            <div class="fz-field">
+              <label for="fz-c-date">{t.visit.form.date}</label>
+              <input id="fz-c-date" name="date" type="date" aria-describedby="fz-c-date-err" />
+              <p class="fz-err" id="fz-c-date-err" data-err hidden>{t.visit.form.errDate}</p>
+            </div>
+            <div class="fz-field">
+              <label for="fz-c-guests">{t.visit.form.guests}</label>
+              <select id="fz-c-guests" name="guests">
+                {t.visit.form.guestOptions.map((o) => <option value={o}>{o}</option>)}
+              </select>
+            </div>
+            <div class="fz-field fz-field--full">
+              <label for="fz-c-msg">{t.visit.form.message}</label>
+              <textarea id="fz-c-msg" name="message" rows="3" placeholder={t.visit.form.messagePh}></textarea>
+            </div>
+            <button class="fz-btn fz-btn--primary fz-field--full" type="submit">{t.visit.form.submit}<span set:html={arrow} /></button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <!-- ============ ORDER STATUS ============ -->
+    <div class="fz-view" data-view="order" hidden>
+      <header class="fz-pagehead">
+        <div class="fz-wrap fz-pagehead__in">
+          <div>
+            <p class="fz-kicker" data-reveal>{t.orderView.kicker}</p>
+            <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.orderView.title}</h1>
+            <p class="fz-lede" data-reveal>{t.orderView.lede}</p>
+          </div>
+        </div>
+      </header>
+      <section class="fz-wrap fz-orderv" data-order-root aria-live="polite"></section>
+    </div>
+
+    <!-- ============ 404 ============ -->
+    <div class="fz-view" data-view="notfound" hidden>
+      <header class="fz-pagehead">
+        <div class="fz-wrap fz-pagehead__in">
+          <div>
+            <p class="fz-kicker" data-reveal>{t.notFound.kicker}</p>
+            <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.notFound.title}</h1>
+            <p class="fz-lede" data-reveal>{t.notFound.body}</p>
+            <p class="fz-notfound__actions" data-reveal>
+              <a class="fz-btn fz-btn--primary" href="#/">{t.notFound.home}<span set:html={arrow} /></a>
+              <a class="fz-btn fz-btn--ghost" href="#/menu">{t.notFound.menu}</a>
+            </p>
+          </div>
+          <div class="fz-pagehead__plates" aria-hidden="true" data-reveal>
+            <Food kind="man-zaatar" plate="#e9dcae" lang={lang} />
+          </div>
+        </div>
+      </header>
+    </div>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="fz-footer fz-dark">
+    <div class="fz-frieze" aria-hidden="true"></div>
+    <div class="fz-wrap fz-footer__grid">
+      <div class="fz-footer__brand">
+        <p class="fz-footer__word"><Logo lang={lang} tone="light" size={64} /></p>
+        <p class="fz-body">{t.footer.tagline}</p>
+        <a class="fz-btn fz-btn--cream" href="#/menu">{t.footer.orderCta}<span set:html={arrow} /></a>
+      </div>
+      <div>
+        <h2 class="fz-footer__h">{t.footer.hoursTitle}</h2>
+        <ul class="fz-footer__list">
+          {t.home.hoursLines.map((l) => <li>{l}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="fz-footer__h">{t.footer.findTitle}</h2>
+        <ul class="fz-footer__list">
+          {t.visit.addressLines.slice(0, 2).map((l) => <li>{l}</li>)}
+          <li dir="ltr" class="fz-ltr">{t.visit.phone}</li>
+          <li dir="ltr" class="fz-ltr">{t.visit.email}</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="fz-footer__h">{t.footer.socialTitle}</h2>
+        <ul class="fz-footer__list">
+          {t.footer.socials.map((s) => <li><a href="#" data-noop>{s}</a></li>)}
+        </ul>
+      </div>
+    </div>
+    <div class="fz-wrap fz-footer__bottom">
+      <p>{t.footer.legal}</p>
+      <button type="button" class="fz-totop" data-top>{t.footer.backTop}<span class="fz-totop__ico" set:html={arrow} /></button>
+    </div>
+  </footer>
+
+  <!-- floating basket bar (menu view) -->
+  <button class="fz-bar" type="button" data-bar data-cart-open hidden>
+    <span class="fz-bar__count" data-bar-count>0</span>
+    <span>{t.menu.viewBasket}</span>
+    <span class="fz-bar__total" data-bar-total></span>
+  </button>
+
+  <div class="fz-toast" data-toast role="status" aria-live="polite"></div>
+
+  <!-- ============ ITEM OPTIONS ============ -->
+  <dialog class="fz-opt" data-opt aria-labelledby="fz-opt-title" aria-describedby="fz-opt-note">
+    <form class="fz-opt__form" data-opt-form novalidate>
+      <header class="fz-cart__head">
+        <h2 class="fz-h3" id="fz-opt-title" data-opt-title></h2>
+        <button class="fz-iconbtn" type="button" data-opt-close aria-label={t.cart.close}><span set:html={closeX} /></button>
+      </header>
+      <div class="fz-opt__body">
+        <p class="fz-body fz-opt__desc" data-opt-desc></p>
+        <fieldset class="fz-opt__group" data-opt-sizes hidden>
+          <legend>{t.options.sizeLabel}</legend>
+          <div class="fz-opt__choices" data-opt-sizes-list></div>
+        </fieldset>
+        <fieldset class="fz-opt__group" data-opt-extras hidden>
+          <legend>{t.options.extrasLabel}</legend>
+          <div class="fz-opt__choices" data-opt-extras-list></div>
+        </fieldset>
+        <div class="fz-opt__qty">
+          <span class="fz-opt__qlabel" id="fz-opt-qlabel">{t.options.qtyLabel}</span>
+          <div class="fz-stepper" role="group" aria-labelledby="fz-opt-qlabel">
+            <button type="button" data-opt-dec aria-label={t.menu.dec}>−</button>
+            <output data-opt-qty aria-live="polite">1</output>
+            <button type="button" data-opt-inc aria-label={t.menu.inc}>+</button>
+          </div>
+        </div>
+        <p class="fz-hint" id="fz-opt-note">{t.options.update}</p>
+      </div>
+      <footer class="fz-cart__foot">
+        <div class="fz-cart__total"><span>{t.cart.subtotal}</span><strong data-opt-total></strong></div>
+        <button class="fz-btn fz-btn--wa" type="submit" data-opt-submit><span data-opt-submit-label></span></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ============ CART DRAWER ============ -->
+  <div class="fz-cart" data-cart hidden>
+    <div class="fz-cart__scrim" data-cart-scrim></div>
+    <section class="fz-cart__panel" role="dialog" aria-modal="true" aria-labelledby="fz-cart-title" data-cart-panel>
+      <header class="fz-cart__head">
+        <h2 class="fz-h3" id="fz-cart-title">{t.cart.title} <span class="fz-cart__headcount" data-cart-headcount></span></h2>
+        <button class="fz-iconbtn" type="button" data-cart-close data-cart-close-btn aria-label={t.cart.close}><span set:html={closeX} /></button>
+      </header>
+      <div class="fz-cart__body">
+        <div class="fz-cart__empty" data-cart-empty>
+          <Food kind="man-zaatar" plate="#efdcb8" lang={lang} class="fz-cart__emptyart" />
+          <p>{t.cart.empty}</p>
+          <a class="fz-btn fz-btn--ghost" href="#/menu" data-cart-close>{t.cart.emptyCta}</a>
+        </div>
+        <ul class="fz-lines" data-cart-lines></ul>
+        <form class="fz-form fz-form--cart" id="fz-order" data-order-form novalidate>
+          <fieldset class="fz-field fz-field--full fz-seg">
+            <legend>{t.cart.modeLegend}</legend>
+            <label><input type="radio" name="mode" value="pickup" checked data-mode /><span>{t.cart.pickupMode}</span></label>
+            <label><input type="radio" name="mode" value="delivery" data-mode /><span>{t.cart.deliveryMode}</span></label>
+          </fieldset>
+          <div class="fz-field fz-field--full" data-delivery-only hidden>
+            <label for="fz-area">{t.cart.area}</label>
+            <select id="fz-area" name="area" data-area>
+              {delivery.areas.map((a) => <option value={a.id}>{t.delivery.areas[a.id as keyof typeof t.delivery.areas]}</option>)}
+            </select>
+          </div>
+          <div class="fz-field fz-field--full" data-delivery-only hidden>
+            <label for="fz-addr">{t.cart.address}</label>
+            <input id="fz-addr" name="address" type="text" autocomplete="street-address" placeholder={t.cart.addressPh} aria-describedby="fz-addr-err" />
+            <p class="fz-err" id="fz-addr-err" data-err hidden>{t.cart.errAddress}</p>
+          </div>
+          <div class="fz-field fz-field--full">
+            <label for="fz-pickup" data-pickup-label>{t.cart.pickup}</label>
+            <select id="fz-pickup" name="pickup" data-pickup></select>
+            <p class="fz-hint" data-closed-note hidden>{t.cart.closedNote}</p>
+          </div>
+          <div class="fz-field fz-field--full">
+            <label for="fz-name">{t.cart.name}</label>
+            <input id="fz-name" name="name" type="text" autocomplete="name" placeholder={t.cart.namePh} aria-describedby="fz-name-err" />
+            <p class="fz-err" id="fz-name-err" data-err hidden>{t.cart.errName}</p>
+          </div>
+          <div class="fz-field fz-field--full">
+            <label for="fz-phone">{t.cart.phone}</label>
+            <input id="fz-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder={t.cart.phonePh} aria-describedby="fz-phone-hint fz-phone-err" />
+            <p class="fz-hint" id="fz-phone-hint">{t.cart.phoneHint}</p>
+            <p class="fz-err" id="fz-phone-err" data-err hidden>{t.cart.errPhone}</p>
+          </div>
+        </form>
+      </div>
+      <footer class="fz-cart__foot" data-cart-foot>
+        <div class="fz-cart__total"><span>{t.cart.subtotal}</span><strong data-cart-total>{money(0)}</strong></div>
+        <div class="fz-cart__total" data-fee-row hidden><span>{t.cart.fee}</span><strong data-cart-fee>{money(0)}</strong></div>
+        <div class="fz-cart__total fz-cart__total--grand" data-grand-row hidden><span>{t.cart.total}</span><strong data-cart-grand>{money(0)}</strong></div>
+        <p class="fz-err" data-min-note hidden aria-live="polite"></p>
+        <p class="fz-small">{t.cart.payNote}</p>
+        <button class="fz-btn fz-btn--wa" type="submit" form="fz-order" data-order-submit><span set:html={chat} />{t.cart.submit}</button>
+      </footer>
+    </section>
+  </div>
+</div>
+
+<style is:global>
+/* zero-specificity resets (global so Astro scoping cannot raise their weight) */
+  :where(.fz h1, .fz h2, .fz h3, .fz p, .fz ul, .fz ol, .fz dl, .fz dd, .fz figure, .fz blockquote) {
+    margin: 0;
+  }
+  :where(.fz ul, .fz ol) {
+    padding: 0;
+    list-style: none;
+  }
+  :where(.fz a) {
+    color: inherit;
+  }
+  :where(.fz button, .fz input, .fz select, .fz textarea) {
+    font: inherit;
+    color: inherit;
+  }
+  :where(.fz button) {
+    cursor: pointer;
+  }
+  :where(.fz svg) {
+    display: block;
+  }
+</style>
+<style is:global>
+  /* ---------- tokens ---------- */
+  .fz {
+    --fz-cream: #f6ead2;
+    --fz-cream2: #efdcb8;
+    --fz-paper: #fbf4e4;
+    --fz-zaatar: #5b6b2f;
+    --fz-zaatar-dk: #3f4a1f;
+    --fz-leaf: #7d8f3a;
+    --fz-brick: #8c2f1b;
+    --fz-brick-dk: #6e2414;
+    --fz-ember: #d0562a;
+    --fz-sesame: #d9a441;
+    --fz-ink: #231f1a;
+    --fz-ink2: #5a5046;
+    --fz-line: rgba(35, 31, 26, 0.16);
+    --fz-focus: var(--fz-brick);
+    --fz-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --fz-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --fz-header: 72px;
+    --fz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    position: relative;
+    min-height: 100vh;
+    background: var(--fz-cream);
+    color: var(--fz-ink);
+    font-family: var(--fz-sans);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  .fz:lang(ar) {
+    --fz-display: 'Reem Kufi', 'Tajawal', system-ui, sans-serif;
+    --fz-sans: 'Tajawal', system-ui, sans-serif;
+    font-size: 18px;
+    line-height: 1.75;
+  }
+  html:has(.fz) {
+    background: #f6ead2;
+    scroll-behavior: auto;
+  }
+  html.fz-lock {
+    overflow: hidden;
+  }
+  body:has(> .fz) {
+    margin: 0;
+    background: #f6ead2;
+  }
+  .fz *,
+  .fz *::before,
+  .fz *::after {
+    box-sizing: border-box;
+  }
+  .fz [hidden] {
+    display: none !important;
+  }
+  .fz :focus-visible {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  .fz [tabindex='-1']:focus {
+    outline: none;
+  }
+  .fz .fz-dark {
+    --fz-focus: var(--fz-sesame);
+  }
+  .fz-wrap {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: clamp(16px, 4vw, 48px);
+  }
+  .fz-skip {
+    position: absolute;
+    inset-inline-start: 12px;
+    top: -60px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--fz-ink);
+    color: var(--fz-cream) !important;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .fz-skip:focus {
+    top: 12px;
+  }
+
+  /* ---------- type ---------- */
+  .fz-h1 {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(2.9rem, 1.4rem + 6vw, 6.4rem);
+    line-height: 0.94;
+    letter-spacing: -0.025em;
+    font-variation-settings: 'opsz' 144;
+  }
+  .fz-h1 > span {
+    display: block;
+  }
+  .fz-h1 em,
+  .fz-h2 em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--fz-brick);
+    padding-bottom: 0.06em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C40 2 70 12 100 6 S160 2 198 7' fill='none' stroke='%23d9a441' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+      left bottom / 100% 0.16em no-repeat;
+  }
+  .fz-h1--page {
+    font-size: clamp(2.6rem, 1.4rem + 5vw, 5.4rem);
+  }
+  .fz-h2 {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .fz-h3 {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+  }
+  .fz:lang(ar) .fz-h1,
+  .fz:lang(ar) .fz-h2,
+  .fz:lang(ar) .fz-h3 {
+    letter-spacing: 0;
+    font-weight: 700;
+    line-height: 1.3;
+    font-variation-settings: normal;
+  }
+  .fz:lang(ar) .fz-h1 {
+    font-size: clamp(2.5rem, 1.3rem + 5.2vw, 5.6rem);
+    line-height: 1.22;
+  }
+  .fz:lang(ar) .fz-h1--page {
+    font-size: clamp(2.3rem, 1.3rem + 4.2vw, 4.6rem);
+  }
+  .fz:lang(ar) .fz-h1 em,
+  .fz:lang(ar) .fz-h2 em {
+    font-style: normal;
+    font-weight: 700;
+    background-position: right bottom;
+  }
+  .fz-kicker,
+  .fz-eyebrow {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fz-brick);
+  }
+  .fz-dark .fz-kicker {
+    color: var(--fz-sesame);
+  }
+  .fz:lang(ar) .fz-kicker,
+  .fz:lang(ar) .fz-eyebrow {
+    letter-spacing: 0;
+    font-size: 0.95rem;
+  }
+  .fz-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    color: var(--fz-zaatar);
+  }
+  .fz-eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 2px;
+    background: currentColor;
+  }
+  .fz-lede {
+    max-width: 34rem;
+    margin-top: 24px;
+    font-size: clamp(1.06rem, 1rem + 0.3vw, 1.22rem);
+    color: var(--fz-ink2);
+  }
+  .fz-lede--wide {
+    max-width: 44rem;
+  }
+  .fz-body {
+    color: var(--fz-ink2);
+    max-width: 40rem;
+  }
+  .fz-dark .fz-body {
+    color: rgba(246, 234, 210, 0.78);
+  }
+  .fz-small {
+    font-size: 0.88rem;
+    color: var(--fz-ink2);
+  }
+
+  /* ---------- buttons & links ---------- */
+  .fz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 26px;
+    border-radius: 999px;
+    border: 2px solid var(--fz-ink);
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    background: transparent;
+    transition: transform 0.25s var(--fz-ease), background-color 0.2s, color 0.2s, box-shadow 0.25s var(--fz-ease);
+    white-space: nowrap;
+  }
+  .fz-btn--primary {
+    background: var(--fz-brick);
+    border-color: var(--fz-brick);
+    color: var(--fz-cream);
+    box-shadow: 0 4px 0 var(--fz-ink);
+  }
+  .fz-btn--primary:hover {
+    background: var(--fz-brick-dk);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--fz-ink);
+  }
+  .fz-btn--primary:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--fz-ink);
+  }
+  .fz-btn--ghost:hover {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .fz-btn--cream {
+    background: var(--fz-cream);
+    border-color: var(--fz-cream);
+    color: var(--fz-ink);
+  }
+  .fz-btn--cream:hover {
+    background: var(--fz-sesame);
+    border-color: var(--fz-sesame);
+    transform: translateY(-2px);
+  }
+  .fz-btn--wa {
+    width: 100%;
+    background: var(--fz-zaatar);
+    border-color: var(--fz-zaatar);
+    color: var(--fz-cream);
+    box-shadow: 0 4px 0 var(--fz-ink);
+  }
+  .fz-btn--wa:hover {
+    background: var(--fz-zaatar-dk);
+  }
+  .fz-btn--wa:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .fz-arrow {
+    flex: none;
+    transition: transform 0.25s var(--fz-ease);
+  }
+  [dir='rtl'] .fz-arrow {
+    transform: scaleX(-1);
+  }
+  .fz-btn:hover .fz-arrow,
+  .fz-link:hover .fz-arrow {
+    transform: translateX(4px);
+  }
+  [dir='rtl'] .fz-btn:hover .fz-arrow,
+  [dir='rtl'] .fz-link:hover .fz-arrow {
+    transform: scaleX(-1) translateX(4px);
+  }
+  .fz-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    text-decoration-color: var(--fz-sesame);
+  }
+  .fz-link--light {
+    color: var(--fz-cream);
+  }
+
+  /* ---------- status pill ---------- */
+  .fz-status {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 8px 14px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.2;
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .fz-status__sub {
+    font-weight: 500;
+    color: var(--fz-ink2);
+  }
+  .fz-status__dot {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fz-brick);
+    flex: none;
+  }
+  .fz-status[data-state='open'] .fz-status__dot {
+    background: var(--fz-zaatar);
+  }
+  .fz-status[data-state='open'] .fz-status__dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--fz-zaatar);
+    animation: fz-ping 1.8s var(--fz-ease) infinite;
+  }
+  @keyframes fz-ping {
+    from {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  .fz-status--lg {
+    margin-top: 28px;
+  }
+
+  /* ---------- header ---------- */
+  .fz-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--fz-cream);
+    border-bottom: 1.5px solid transparent;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .fz-header.is-scrolled {
+    border-bottom-color: var(--fz-line);
+    box-shadow: 0 10px 30px -24px rgba(35, 31, 26, 0.6);
+  }
+  .fz-header__in {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: var(--fz-header);
+  }
+  .fz-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    min-height: 44px;
+    flex: none;
+  }
+  .fz-nav {
+    margin-inline-start: auto;
+  }
+  .fz-nav ul {
+    display: flex;
+    gap: 4px;
+  }
+  .fz-nav a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+  }
+  .fz-nav a:hover {
+    background: var(--fz-cream2);
+  }
+  .fz-nav a::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 16px;
+    height: 8px;
+    margin-left: -8px;
+    border-radius: 8px 8px 0 0;
+    background: var(--fz-brick);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.3s var(--fz-ease);
+  }
+  .fz-nav a[aria-current='page'] {
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .fz-nav a[aria-current='page']::after {
+    transform: scaleY(1);
+  }
+  .fz-header__end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .fz-status--header {
+    font-size: 0.8rem;
+    padding: 7px 12px;
+  }
+  .fz-cartbtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 18px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px;
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+    font-weight: 700;
+    transition: background-color 0.2s, transform 0.2s;
+  }
+  .fz-cartbtn:hover {
+    background: var(--fz-brick);
+    border-color: var(--fz-brick);
+  }
+  .fz-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--fz-sesame);
+    color: var(--fz-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .fz-badge.is-empty {
+    background: rgba(246, 234, 210, 0.2);
+    color: var(--fz-cream);
+  }
+  .fz-badge.is-pop {
+    animation: fz-pop 0.4s var(--fz-ease);
+  }
+  @keyframes fz-pop {
+    50% {
+      transform: scale(1.4);
+    }
+  }
+  .fz-burger {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-weight: 700;
+  }
+  .fz-burger__lines {
+    display: grid;
+    gap: 5px;
+    width: 18px;
+  }
+  .fz-burger__lines span {
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+    transition: transform 0.3s var(--fz-ease);
+  }
+  .fz-burger[aria-expanded='true'] .fz-burger__lines span:first-child {
+    transform: translateY(3.5px) rotate(45deg);
+  }
+  .fz-burger[aria-expanded='true'] .fz-burger__lines span:last-child {
+    transform: translateY(-3.5px) rotate(-45deg);
+  }
+  .fz-mnav {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    padding: 8px clamp(16px, 4vw, 48px) 28px;
+    background: var(--fz-cream);
+    border-bottom: 2px solid var(--fz-ink);
+    box-shadow: 0 30px 40px -30px rgba(35, 31, 26, 0.5);
+    animation: fz-drop 0.35s var(--fz-ease);
+  }
+  @keyframes fz-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  .fz-mnav ul {
+    margin-bottom: 20px;
+  }
+  .fz-mnav a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    border-bottom: 1.5px solid var(--fz-line);
+    font-family: var(--fz-display);
+    font-size: 1.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .fz-mnav a .fz-arrow {
+    margin-inline-start: auto;
+  }
+  .fz-mnav a[aria-current='page'] {
+    color: var(--fz-brick);
+  }
+  .fz-mnav__n {
+    font-family: var(--fz-sans);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--fz-zaatar);
+  }
+
+  @media (max-width: 1099px) {
+    .fz-status--header {
+      display: none;
+    }
+  }
+  @media (max-width: 899px) {
+    .fz-nav {
+      display: none;
+    }
+    .fz-header__end {
+      margin-inline-start: auto;
+    }
+    .fz-burger {
+      display: inline-flex;
+    }
+  }
+  @media (min-width: 900px) {
+    .fz-mnav {
+      display: none !important;
+    }
+  }
+  @media (max-width: 520px) {
+    .fz-cartbtn__label,
+    .fz-burger [data-burger-label] {
+      display: none;
+    }
+    .fz-header .fz-brandlogo__sub {
+      display: none;
+    }
+    .fz-cartbtn {
+      padding: 0 12px;
+    }
+    .fz-burger {
+      width: 46px;
+      padding: 0;
+      justify-content: center;
+    }
+  }
+
+  /* ---------- hero ---------- */
+  .fz-hero {
+    position: relative;
+    padding-block: clamp(32px, 6vw, 72px) 40px;
+    background-image: radial-gradient(rgba(140, 47, 27, 0.14) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+    background-position: 0 0;
+  }
+  .fz-hero__grid {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .fz-hero__grid {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 56px;
+    }
+  }
+  .fz-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .fz-hero__art {
+    position: relative;
+    max-width: 560px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .fz-oven {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .fz-hero__frame {
+    position: relative;
+    aspect-ratio: 560 / 580;
+    overflow: hidden;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px 999px 24px 24px;
+    background: #2f2924;
+  }
+  .fz-stamp {
+    position: absolute;
+    top: -6px;
+    inset-inline-start: -6px;
+    width: clamp(104px, 24%, 140px);
+    height: auto;
+    filter: drop-shadow(0 6px 0 rgba(35, 31, 26, 0.9));
+  }
+  .fz-stamp text {
+    font-family: var(--fz-sans);
+  }
+  .fz:lang(ar) .fz-stamp text {
+    font-family: 'Reem Kufi', sans-serif;
+  }
+  .fz-stamp__ring {
+    transform-origin: 100px 100px;
+    animation: fz-spin 26s linear infinite;
+  }
+  @keyframes fz-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .fz-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: fz-flicker 1.4s ease-in-out infinite alternate;
+  }
+  .fz-flame--b {
+    animation-duration: 1.1s;
+    animation-delay: -0.4s;
+  }
+  .fz-flame--c {
+    animation-duration: 1.7s;
+    animation-delay: -0.8s;
+  }
+  @keyframes fz-flicker {
+    0% {
+      transform: scale(1, 1) skewX(0deg);
+    }
+    50% {
+      transform: scale(0.94, 1.08) skewX(-3deg);
+    }
+    100% {
+      transform: scale(1.04, 0.92) skewX(2deg);
+    }
+  }
+  .fz-spark {
+    animation: fz-spark 2.2s ease-out infinite;
+  }
+  .fz-spark--2 {
+    animation-delay: -1.1s;
+  }
+  @keyframes fz-spark {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-60px);
+      opacity: 0;
+    }
+  }
+  .fz-smoke {
+    animation: fz-smoke 4s ease-in-out infinite alternate;
+  }
+  @keyframes fz-smoke {
+    to {
+      transform: translate(6px, -6px);
+      opacity: 0.5;
+    }
+  }
+  .fz-peel {
+    transition: transform 0.6s var(--fz-ease);
+  }
+  .fz-hero__art:hover .fz-peel {
+    transform: translateX(-10px);
+  }
+  .fz-facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: clamp(32px, 5vw, 64px);
+  }
+  .fz-facts > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 18px 0 0;
+    padding-inline-end: 12px;
+    border-top: 2px solid var(--fz-ink);
+  }
+  .fz-facts > div + div {
+    padding-inline-start: 14px;
+    border-inline-start: 1.5px dashed var(--fz-line);
+  }
+  .fz-facts dd {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(1.6rem, 1rem + 2.4vw, 3rem);
+    line-height: 1;
+    color: var(--fz-brick);
+  }
+  .fz-facts dt {
+    font-size: 0.86rem;
+    color: var(--fz-ink2);
+    line-height: 1.35;
+  }
+
+  /* ---------- ticker ---------- */
+  .fz-ticker {
+    position: relative;
+    margin-top: 20px;
+    background: var(--fz-brick);
+    color: var(--fz-cream);
+    overflow: hidden;
+    padding-block: 18px;
+  }
+  .fz-ticker::before,
+  .fz-ticker::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    height: 10px;
+    background-size: 20px 10px;
+    background-repeat: repeat-x;
+  }
+  .fz-ticker::before {
+    top: 0;
+    background-image: radial-gradient(circle at 50% 0, var(--fz-cream) 9.5px, transparent 10px);
+  }
+  .fz-ticker::after {
+    bottom: 0;
+    background-image: radial-gradient(circle at 50% 100%, var(--fz-cream) 9.5px, transparent 10px);
+  }
+  .fz-ticker__track {
+    display: flex;
+    width: max-content;
+    animation: fz-marquee 38s linear infinite;
+  }
+  [dir='rtl'] .fz-ticker__track {
+    animation-name: fz-marquee-rtl;
+  }
+  .fz-ticker ul {
+    display: flex;
+    flex: none;
+  }
+  .fz-ticker li {
+    display: inline-flex;
+    align-items: center;
+    gap: 28px;
+    padding-inline-end: 28px;
+    font-family: var(--fz-display);
+    font-style: italic;
+    font-size: clamp(1.4rem, 1rem + 1.4vw, 2.1rem);
+    white-space: nowrap;
+  }
+  .fz:lang(ar) .fz-ticker li {
+    font-style: normal;
+  }
+  .fz-ticker li::after {
+    content: '';
+    width: 14px;
+    height: 14px;
+    background: var(--fz-sesame);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  @keyframes fz-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes fz-marquee-rtl {
+    to {
+      transform: translateX(50%);
+    }
+  }
+
+  /* ---------- sections ---------- */
+  .fz-section {
+    padding-block: clamp(64px, 9vw, 120px);
+  }
+  .fz-sechead {
+    display: grid;
+    gap: 12px;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+  .fz-sechead__note {
+    color: var(--fz-ink2);
+    max-width: 34rem;
+  }
+
+  /* specials: paper tags */
+  .fz-tags {
+    display: grid;
+    gap: 28px;
+  }
+  @media (min-width: 760px) {
+    .fz-tags {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+  }
+  .fz-tag {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 40px 24px 24px;
+    background: var(--fz-paper);
+    border: 2px solid var(--fz-ink);
+    border-radius: 12px 12px 24px 24px;
+    transform: rotate(-1.2deg);
+    transition: transform 0.4s var(--fz-ease);
+  }
+  .fz-tag:nth-child(2) {
+    transform: rotate(1deg) translateY(10px);
+    background: #f3e3c3;
+  }
+  .fz-tag:nth-child(3) {
+    transform: rotate(-0.4deg);
+  }
+  .fz-tag:hover {
+    transform: rotate(0) translateY(-4px);
+  }
+  .fz-tag__hole {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    border-radius: 50%;
+    background: var(--fz-cream);
+    border: 2px solid var(--fz-ink);
+  }
+  .fz-tag__note {
+    font-family: var(--fz-display);
+    font-style: italic;
+    color: var(--fz-brick);
+    font-size: 1.05rem;
+  }
+  .fz:lang(ar) .fz-tag__note {
+    font-style: normal;
+  }
+  .fz-food-photo {
+    aspect-ratio: 1 / 1;
+    height: auto;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .fz-tag__art {
+    width: min(200px, 70%);
+    height: auto;
+    margin: 6px auto 10px;
+    transition: transform 0.6s var(--fz-ease);
+  }
+  .fz-tag:hover .fz-tag__art {
+    transform: rotate(-10deg) scale(1.03);
+  }
+  .fz-tag__name {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  .fz-tag__desc {
+    color: var(--fz-ink2);
+    font-size: 0.95rem;
+    flex: 1;
+  }
+  .fz-tag__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    margin-top: 6px;
+    border-top: 1.5px dashed var(--fz-line);
+  }
+  .fz-specials .fz-link {
+    margin-top: 40px;
+  }
+
+  .fz-price {
+    font-family: var(--fz-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+  .fz-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 84px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px;
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+    font-weight: 700;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .fz-add:hover {
+    background: var(--fz-brick);
+    border-color: var(--fz-brick);
+  }
+  .fz-add:active {
+    transform: scale(0.94);
+  }
+  .fz-add.is-added {
+    background: var(--fz-zaatar);
+    border-color: var(--fz-zaatar);
+  }
+  .fz-inbasket {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--fz-zaatar);
+  }
+  .fz-inbasket::before {
+    content: '● ';
+    color: var(--fz-sesame);
+  }
+
+  /* oven band */
+  .fz-dark {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .fz-ovenband {
+    position: relative;
+    overflow: hidden;
+  }
+  .fz-ovenband::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(217, 164, 65, 0.16) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+    pointer-events: none;
+  }
+  .fz-ovenband__grid {
+    position: relative;
+    display: grid;
+    gap: 48px;
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .fz-ovenband__grid {
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 80px;
+    }
+  }
+  .fz-ovenband__text {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+  .fz-ovenband__art {
+    display: grid;
+    gap: 24px;
+    justify-items: center;
+  }
+  .fz-arch {
+    display: grid;
+    place-items: end center;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 4 / 5;
+    padding: 18% 10% 6%;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px 999px 24px 24px;
+    overflow: hidden;
+  }
+  .fz-arch svg {
+    width: 100%;
+    height: auto;
+  }
+  .fz-arch--ink {
+    background: #2f2924;
+    border-color: var(--fz-sesame);
+  }
+  .fz-arch--dough {
+    background: var(--fz-cream2);
+  }
+  .fz-arch--zaatar {
+    background: #dfe1b6;
+  }
+  .fz-arch--fire {
+    background: #f1d3bd;
+  }
+  .fz-arch:has(> .fz-step-photo),
+  .fz-stepcard .fz-arch:has(> .fz-step-photo) {
+    padding: 0;
+  }
+  .fz-arch > .fz-step-photo {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border-radius: 0;
+  }
+  .fz-bigstat {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    color: rgba(246, 234, 210, 0.75);
+    font-size: 0.9rem;
+  }
+  .fz-bigstat span {
+    font-family: var(--fz-display);
+    font-size: clamp(3rem, 2rem + 4vw, 5rem);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--fz-sesame);
+  }
+
+  /* duo */
+  .fz-duo__grid {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 860px) {
+    .fz-duo__grid {
+      grid-template-columns: 1fr 1.15fr;
+    }
+  }
+  .fz-duo__card {
+    position: relative;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    justify-items: start;
+    padding: clamp(28px, 4vw, 48px);
+    border-radius: 28px;
+    border: 2px solid var(--fz-ink);
+    overflow: hidden;
+  }
+  .fz-duo__card--hours {
+    background: var(--fz-sesame);
+  }
+  .fz-duo__card--hours .fz-kicker {
+    color: var(--fz-ink);
+  }
+  .fz-duo__card--hours .fz-status {
+    background: rgba(255, 255, 255, 0.35);
+    border-color: rgba(35, 31, 26, 0.3);
+  }
+  .fz-duo__card--hours .fz-status__sub {
+    color: var(--fz-ink);
+  }
+  .fz-duo__big {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(4.4rem, 3rem + 7vw, 8.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--fz-ink);
+  }
+  .fz-duo__lines {
+    display: grid;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .fz-duo__lines li {
+    padding-bottom: 6px;
+    border-bottom: 1.5px dashed rgba(35, 31, 26, 0.3);
+  }
+  .fz-duo__card--visit {
+    background: var(--fz-zaatar);
+  }
+  .fz-duo__card--visit .fz-kicker,
+  .fz-duo__card--visit .fz-body {
+    color: var(--fz-cream);
+  }
+  .fz-duo__map {
+    width: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid var(--fz-ink);
+  }
+  .fz-map {
+    width: 100%;
+    height: auto;
+  }
+  .fz-map text {
+    font-family: var(--fz-sans);
+    font-weight: 700;
+  }
+  .fz-map__route {
+    animation: fz-dash 1.6s linear infinite;
+  }
+  @keyframes fz-dash {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+  .fz-map__pin {
+    animation: fz-bob 2.4s ease-in-out infinite;
+  }
+  @keyframes fz-bob {
+    50% {
+      translate: 0 -6px;
+    }
+  }
+
+  /* ---------- page heads ---------- */
+  .fz-pagehead {
+    padding-block: clamp(40px, 7vw, 88px) clamp(28px, 4vw, 48px);
+  }
+  .fz-pagehead__in {
+    display: grid;
+    gap: 32px;
+    align-items: end;
+  }
+  @media (min-width: 900px) {
+    .fz-pagehead__in {
+      grid-template-columns: 1.3fr 0.7fr;
+    }
+  }
+  .fz-pagehead .fz-kicker {
+    margin-bottom: 14px;
+  }
+  .fz-pagehead__plates {
+    display: flex;
+    justify-content: center;
+  }
+  .fz-pagehead__plates :is(svg, img) {
+    width: clamp(90px, 14vw, 150px);
+    height: auto;
+    margin-inline: -10px;
+    filter: drop-shadow(0 6px 0 rgba(35, 31, 26, 0.12));
+  }
+  .fz-pagehead__plates :is(svg, img):nth-child(1) {
+    transform: rotate(-10deg);
+  }
+  .fz-pagehead__plates :is(svg, img):nth-child(2) {
+    transform: translateY(-24px) rotate(8deg);
+  }
+  .fz-pagehead__plates :is(svg, img):nth-child(3) {
+    transform: rotate(-4deg);
+  }
+
+  /* ---------- menu ---------- */
+  .fz-tabs {
+    position: sticky;
+    top: var(--fz-header);
+    z-index: 40;
+    background: var(--fz-cream);
+    border-block: 1.5px solid var(--fz-line);
+  }
+  .fz-tabs__row {
+    display: flex;
+    gap: 8px;
+    padding-block: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 16px;
+  }
+  .fz-tabs__row::-webkit-scrollbar {
+    display: none;
+  }
+  .fz-tab {
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 999px;
+    background: transparent;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .fz-tab:hover {
+    border-color: var(--fz-ink);
+  }
+  .fz-tab[aria-current='true'] {
+    background: var(--fz-ink);
+    border-color: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .fz-menu {
+    padding-bottom: 96px;
+  }
+  .fz-cat {
+    padding-top: clamp(40px, 6vw, 72px);
+    scroll-margin-top: calc(var(--fz-header) + 72px);
+  }
+  .fz-cat__head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 4px 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--fz-ink);
+  }
+  .fz-cat__n {
+    grid-row: span 2;
+    font-family: var(--fz-display);
+    font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem);
+    font-weight: 600;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--fz-brick);
+  }
+  .fz-cat__note {
+    color: var(--fz-ink2);
+    font-size: 0.95rem;
+  }
+  .fz-grid {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 640px) {
+    .fz-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .fz-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+  }
+  .fz-card {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    grid-template-areas: 'art body' 'foot foot';
+    gap: 14px 16px;
+    padding: 16px;
+    background: var(--fz-paper);
+    border: 1.5px solid var(--fz-line);
+    border-radius: 22px;
+    transition: border-color 0.2s, transform 0.3s var(--fz-ease), box-shadow 0.3s var(--fz-ease);
+  }
+  .fz-card:hover {
+    border-color: var(--fz-ink);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 0 var(--fz-ink);
+  }
+  .fz-card__art {
+    grid-area: art;
+    position: relative;
+    align-self: start;
+  }
+  .fz-card__art :is(svg, img) {
+    width: 100%;
+    height: auto;
+    transition: transform 0.6s var(--fz-ease);
+  }
+  .fz-card:hover .fz-card__art :is(svg, img) {
+    transform: rotate(-14deg);
+  }
+  .fz-chip {
+    position: absolute;
+    bottom: -6px;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--fz-brick);
+    color: var(--fz-cream);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  [dir='rtl'] .fz-chip {
+    translate: 50% 0;
+  }
+  .fz:lang(ar) .fz-chip {
+    letter-spacing: 0;
+    font-size: 0.75rem;
+  }
+  .fz-card__body {
+    grid-area: body;
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .fz-card__name {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+  .fz:lang(ar) .fz-card__name {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .fz-card__desc {
+    font-size: 0.92rem;
+    color: var(--fz-ink2);
+    line-height: 1.5;
+  }
+  .fz-card__foot {
+    grid-area: foot;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1.5px dashed var(--fz-line);
+  }
+  .fz-card__foot .fz-price {
+    margin-inline-end: auto;
+  }
+  @media (min-width: 1100px) {
+    .fz-card {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'art' 'body' 'foot';
+    }
+    .fz-card__art {
+      width: 150px;
+      justify-self: center;
+      margin-block: 6px 6px;
+    }
+    .fz-card__body {
+      min-height: 112px;
+    }
+  }
+  .fz-stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 999px;
+  }
+  .fz-stepper button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1;
+    transition: background-color 0.2s;
+  }
+  .fz-stepper button:hover {
+    background: var(--fz-cream2);
+  }
+  .fz-stepper output {
+    min-width: 22px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .fz-allergens {
+    margin-top: 56px;
+    padding: 18px 22px;
+    border: 1.5px dashed var(--fz-ink);
+    border-radius: 16px;
+    color: var(--fz-ink2);
+    font-size: 0.92rem;
+    max-width: 44rem;
+  }
+  @media (max-width: 380px) {
+    .fz-add {
+      min-width: 0;
+      padding: 0 14px;
+    }
+  }
+
+  /* floating basket bar */
+  .fz-bar {
+    position: fixed;
+    z-index: 60;
+    bottom: 20px;
+    inset-inline-end: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 0 22px 0 10px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px;
+    background: var(--fz-brick);
+    color: var(--fz-cream);
+    font-weight: 700;
+    box-shadow: 0 5px 0 var(--fz-ink);
+    animation: fz-barin 0.45s var(--fz-ease);
+  }
+  [dir='rtl'] .fz-bar {
+    padding: 0 10px 0 22px;
+  }
+  .fz-bar:hover {
+    background: var(--fz-brick-dk);
+  }
+  .fz-bar__count {
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--fz-sesame);
+    color: var(--fz-ink);
+  }
+  .fz-bar__total {
+    font-family: var(--fz-display);
+    opacity: 0.9;
+  }
+  @keyframes fz-barin {
+    from {
+      transform: translateY(30px);
+      opacity: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .fz-bar {
+      bottom: 68px;
+      inset-inline-end: 12px;
+    }
+  }
+
+  /* ---------- story ---------- */
+  .fz-pagehead--story {
+    padding-bottom: clamp(40px, 6vw, 72px);
+  }
+  .fz-steps {
+    display: grid;
+    gap: 48px;
+    counter-reset: step;
+  }
+  @media (min-width: 820px) {
+    .fz-steps {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+  }
+  .fz-stepcard {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .fz-stepcard .fz-arch {
+    max-width: none;
+    aspect-ratio: 1 / 1.05;
+    padding: 16% 14% 8%;
+    margin-bottom: 8px;
+  }
+  .fz-stepcard__n {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--fz-brick);
+  }
+  .fz-stepcard__time {
+    display: inline-block;
+    justify-self: start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--fz-zaatar);
+    color: var(--fz-cream);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  @media (min-width: 820px) {
+    .fz-stepcard:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 32%;
+      inset-inline-end: -26px;
+      width: 24px;
+      height: 2px;
+      border-top: 2px dashed var(--fz-ink);
+    }
+  }
+  .fz-quote {
+    margin-block: clamp(72px, 10vw, 128px);
+    text-align: center;
+  }
+  .fz-quote blockquote p {
+    max-width: 54rem;
+    margin-inline: auto;
+    font-family: var(--fz-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.6rem, 1.1rem + 2.2vw, 2.8rem);
+    line-height: 1.2;
+  }
+  .fz:lang(ar) .fz-quote blockquote p {
+    font-style: normal;
+    line-height: 1.55;
+  }
+  .fz-quote figcaption {
+    margin-top: 20px;
+    font-weight: 700;
+    color: var(--fz-zaatar);
+  }
+  .fz-quote figcaption::before {
+    content: '';
+    display: inline-block;
+    width: 28px;
+    height: 2px;
+    margin-inline-end: 10px;
+    vertical-align: middle;
+    background: currentColor;
+  }
+  .fz-timeline {
+    padding-bottom: clamp(72px, 10vw, 120px);
+  }
+  .fz-timeline ol {
+    display: grid;
+    margin-top: 32px;
+  }
+  .fz-timeline li {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding-block: 20px;
+    padding-inline-start: 32px;
+    border-inline-start: 2px solid var(--fz-ink);
+  }
+  .fz-timeline li::before {
+    content: '';
+    position: absolute;
+    top: 30px;
+    inset-inline-start: -9px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--fz-sesame);
+    border: 2px solid var(--fz-ink);
+  }
+  .fz-timeline__y {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--fz-brick);
+  }
+  .fz-timeline li p {
+    color: var(--fz-ink2);
+  }
+  @media (min-width: 820px) {
+    .fz-timeline ol {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .fz-timeline li {
+      padding-inline: 0 24px;
+      padding-top: 36px;
+      border-inline-start: 0;
+      border-top: 2px solid var(--fz-ink);
+    }
+    .fz-timeline li::before {
+      top: -9px;
+      inset-inline-start: 0;
+    }
+  }
+  .fz-ctaband {
+    position: relative;
+    background: var(--fz-brick);
+    padding-block: clamp(56px, 8vw, 96px);
+  }
+  .fz-ctaband::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: -1px;
+    height: 10px;
+    background: radial-gradient(circle at 50% 0, var(--fz-cream) 9.5px, transparent 10px) 0 0 / 20px 10px repeat-x;
+  }
+  .fz-ctaband__in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .fz-ctaband .fz-h2 {
+    font-size: clamp(2.6rem, 1.6rem + 4vw, 5rem);
+  }
+
+  /* ---------- visit ---------- */
+  .fz-visit {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .fz-visit {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+    }
+    .fz-visit__map {
+      position: sticky;
+      top: calc(var(--fz-header) + 24px);
+    }
+  }
+  .fz-visit__map .fz-map {
+    border: 2px solid var(--fz-ink);
+    border-radius: 28px;
+  }
+  .fz-visit__getting {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    color: var(--fz-ink2);
+  }
+  .fz-visit__info {
+    display: grid;
+    gap: 20px;
+  }
+  .fz-panel {
+    padding: clamp(22px, 3vw, 32px);
+    background: var(--fz-paper);
+    border: 1.5px solid var(--fz-line);
+    border-radius: 24px;
+  }
+  .fz-panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .fz-panel--split {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 560px) {
+    .fz-panel--split {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .fz-panel .fz-h3 {
+    margin-bottom: 10px;
+  }
+  .fz-hours {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+  }
+  .fz-hours th,
+  .fz-hours td {
+    padding: 11px 8px;
+    border-bottom: 1.5px dashed var(--fz-line);
+    text-align: start;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+  .fz-hours td {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .fz-hours tr.is-today th,
+  .fz-hours tr.is-today td {
+    background: rgba(217, 164, 65, 0.28);
+    font-weight: 700;
+  }
+  .fz-hours tr.is-today th {
+    border-start-start-radius: 10px;
+    border-end-start-radius: 10px;
+  }
+  .fz-hours tr.is-today td {
+    border-start-end-radius: 10px;
+    border-end-end-radius: 10px;
+  }
+  .fz-today {
+    display: none;
+    margin-inline-start: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+    font-size: 0.7rem;
+    vertical-align: middle;
+  }
+  .fz-hours tr.is-today .fz-today {
+    display: inline-block;
+  }
+  @media (max-width: 420px) {
+    .fz-hours td {
+      white-space: normal;
+      font-size: 0.9rem;
+    }
+  }
+  .fz-panel address {
+    display: grid;
+    font-style: normal;
+    color: var(--fz-ink2);
+  }
+  .fz-contact {
+    display: grid;
+    gap: 8px;
+  }
+  .fz-contact div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .fz-contact dt {
+    color: var(--fz-ink2);
+  }
+  .fz-contact dd {
+    font-weight: 700;
+  }
+  .fz-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .fz-actions .fz-btn {
+    flex: 1 1 auto;
+  }
+  .fz-catering {
+    padding-block: clamp(56px, 8vw, 104px) clamp(72px, 10vw, 120px);
+  }
+  .fz-catering__card {
+    display: grid;
+    gap: 32px;
+    padding: clamp(24px, 4vw, 56px);
+    background: var(--fz-cream2);
+    border: 2px solid var(--fz-ink);
+    border-radius: 32px;
+  }
+  @media (min-width: 900px) {
+    .fz-catering__card {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 56px;
+    }
+  }
+  .fz-catering__text {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .fz-catering__art {
+    width: 110px;
+    height: auto;
+  }
+
+  /* ---------- forms ---------- */
+  .fz-form {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 560px) {
+    .fz-form:not(.fz-form--cart) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .fz-field {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .fz-field--full {
+    grid-column: 1 / -1;
+  }
+  .fz-field label {
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .fz-field input,
+  .fz-field select,
+  .fz-field textarea {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 16px;
+    border: 1.5px solid rgba(35, 31, 26, 0.35);
+    border-radius: 14px;
+    background: #fffaf0;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .fz-field textarea {
+    resize: vertical;
+  }
+  .fz-field select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--fz-ink) 50%), linear-gradient(135deg, var(--fz-ink) 50%, transparent 50%);
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%;
+    padding-inline-end: 40px;
+  }
+  [dir='rtl'] .fz-field select {
+    background-position: 16px 50%, 22px 50%;
+  }
+  .fz-field input:hover,
+  .fz-field select:hover,
+  .fz-field textarea:hover {
+    border-color: var(--fz-ink);
+  }
+  .fz-field input:focus-visible,
+  .fz-field select:focus-visible,
+  .fz-field textarea:focus-visible {
+    outline: none;
+    border-color: var(--fz-ink);
+    box-shadow: 0 0 0 3px rgba(140, 47, 27, 0.35);
+  }
+  .fz-field [aria-invalid='true'] {
+    border-color: var(--fz-brick);
+    background: #fff3ee;
+  }
+  [dir='rtl'] .fz-field input[type='tel'] {
+    text-align: right;
+  }
+  .fz-err {
+    color: var(--fz-brick);
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .fz-hint {
+    font-size: 0.84rem;
+    color: var(--fz-ink2);
+  }
+
+  /* ---------- cart drawer ---------- */
+  .fz-cart {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+  }
+  .fz-cart__scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(35, 31, 26, 0.5);
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .fz-cart__panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(460px, 100%);
+    background: var(--fz-cream);
+    border-inline-start: 2px solid var(--fz-ink);
+    transform: translateX(105%);
+    transition: transform 0.45s var(--fz-ease);
+  }
+  [dir='rtl'] .fz-cart__panel {
+    transform: translateX(-105%);
+  }
+  .fz-cart.is-open .fz-cart__scrim {
+    opacity: 1;
+  }
+  .fz-cart.is-open .fz-cart__panel {
+    transform: none;
+  }
+  @media (max-width: 640px) {
+    .fz-cart__panel,
+    [dir='rtl'] .fz-cart__panel {
+      top: auto;
+      inset-inline: 0;
+      width: 100%;
+      max-height: 90vh;
+      max-height: 90dvh;
+      border-inline-start: 0;
+      border-top: 2px solid var(--fz-ink);
+      border-radius: 26px 26px 0 0;
+      transform: translateY(105%);
+    }
+    .fz-cart__panel::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 44px;
+      height: 5px;
+      margin-left: -22px;
+      border-radius: 5px;
+      background: rgba(35, 31, 26, 0.25);
+    }
+  }
+  .fz-cart__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 22px 14px;
+    border-bottom: 1.5px solid var(--fz-line);
+  }
+  .fz-cart__headcount {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    margin-inline-start: 6px;
+    border-radius: 999px;
+    background: var(--fz-sesame);
+    font-family: var(--fz-sans);
+    font-size: 0.95rem;
+    vertical-align: middle;
+  }
+  .fz-cart__headcount:empty {
+    display: none;
+  }
+  .fz-iconbtn {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 50%;
+    background: transparent;
+    transition: background-color 0.2s, transform 0.3s var(--fz-ease);
+  }
+  .fz-iconbtn:hover {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+    transform: rotate(90deg);
+  }
+  .fz-cart__body {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 22px 22px;
+  }
+  .fz-cart__empty {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    padding: 40px 10px;
+    text-align: center;
+    font-family: var(--fz-display);
+    font-size: 1.3rem;
+  }
+  .fz-cart__emptyart {
+    width: 120px;
+    height: auto;
+    animation: fz-spin 30s linear infinite;
+  }
+  .fz-lines {
+    display: grid;
+    margin-bottom: 18px;
+  }
+  .fz-line {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    grid-template-areas: 'art main rm' 'art step sum';
+    align-items: center;
+    gap: 4px 12px;
+    padding-block: 14px;
+    border-bottom: 1.5px dashed var(--fz-line);
+  }
+  .fz-line__art {
+    grid-area: art;
+    align-self: start;
+  }
+  .fz-line__art :is(svg, img) {
+    width: 56px;
+    height: 56px;
+  }
+  .fz-line__main {
+    grid-area: main;
+    min-width: 0;
+  }
+  .fz-line__name {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .fz-line__unit {
+    font-size: 0.84rem;
+    color: var(--fz-ink2);
+  }
+  .fz-line .fz-stepper {
+    grid-area: step;
+    justify-self: start;
+  }
+  .fz-line__sum {
+    grid-area: sum;
+    font-family: var(--fz-display);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .fz-line__rm {
+    grid-area: rm;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--fz-ink2);
+  }
+  .fz-line__rm svg {
+    margin: auto;
+  }
+  .fz-line__rm:hover {
+    background: #f3d9cf;
+    color: var(--fz-brick);
+  }
+  .fz-cart__foot {
+    display: grid;
+    gap: 10px;
+    padding: 16px 22px 22px;
+    border-top: 2px solid var(--fz-ink);
+    background: var(--fz-paper);
+  }
+  .fz-cart__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .fz-cart__total strong {
+    font-family: var(--fz-display);
+    font-size: 1.6rem;
+  }
+  .fz-flydot {
+    position: fixed;
+    z-index: 10001;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, #5b6b2f 0 52%, #c98a45 54% 100%);
+    border: 2px solid #231f1a;
+    box-shadow: 0 4px 0 rgba(35, 31, 26, 0.25);
+  }
+
+  /* ---------- footer ---------- */
+  .fz-footer {
+    position: relative;
+    padding-bottom: 88px;
+  }
+  .fz-frieze {
+    height: 28px;
+    background-color: var(--fz-zaatar);
+    background-image: radial-gradient(circle at 50% 50%, var(--fz-brick) 0 2.5px, var(--fz-cream) 3px 6.5px, transparent 7px),
+      radial-gradient(circle at 0 0, var(--fz-sesame) 0 7px, transparent 7.5px),
+      radial-gradient(circle at 100% 0, var(--fz-sesame) 0 7px, transparent 7.5px),
+      radial-gradient(circle at 0 100%, var(--fz-sesame) 0 7px, transparent 7.5px),
+      radial-gradient(circle at 100% 100%, var(--fz-sesame) 0 7px, transparent 7.5px);
+    background-size: 28px 28px;
+    border-block: 2px solid var(--fz-ink);
+  }
+  .fz-footer__grid {
+    display: grid;
+    gap: 36px;
+    padding-block: 56px 40px;
+  }
+  @media (min-width: 760px) {
+    .fz-footer__grid {
+      grid-template-columns: 1.6fr 1fr 1fr;
+    }
+    .fz-footer__brand {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1100px) {
+    .fz-footer__grid {
+      grid-template-columns: 1.6fr 1fr 1fr 0.8fr;
+    }
+    .fz-footer__brand {
+      grid-column: auto;
+    }
+  }
+  .fz-footer__brand {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+  .fz-footer__word {
+    font-family: var(--fz-display);
+    font-weight: 600;
+    font-size: clamp(2.8rem, 2rem + 3vw, 4.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: var(--fz-sesame);
+  }
+  .fz:lang(ar) .fz-footer__word {
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+  .fz-footer__h {
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fz-sesame);
+  }
+  .fz:lang(ar) .fz-footer__h {
+    letter-spacing: 0;
+    font-size: 0.95rem;
+  }
+  .fz-footer__list {
+    display: grid;
+    gap: 6px;
+    color: rgba(246, 234, 210, 0.82);
+  }
+  .fz-footer__list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    border-bottom: 1.5px solid transparent;
+  }
+  .fz-footer__list a:hover {
+    color: var(--fz-sesame);
+  }
+  [dir='rtl'] .fz-ltr {
+    text-align: right;
+  }
+  .fz-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 24px;
+    border-top: 1.5px solid rgba(246, 234, 210, 0.18);
+    font-size: 0.86rem;
+    color: rgba(246, 234, 210, 0.6);
+  }
+  .fz-totop {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid rgba(246, 234, 210, 0.3);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fz-cream);
+    font-weight: 700;
+  }
+  .fz-totop:hover {
+    border-color: var(--fz-sesame);
+    color: var(--fz-sesame);
+  }
+  .fz-totop__ico svg,
+  [dir='rtl'] .fz-totop__ico svg {
+    transform: rotate(-90deg);
+  }
+
+  /* ---------- motion preferences ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .fz *,
+    .fz *::before,
+    .fz *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  /* ---------- item options dialog ---------- */
+  .fz .fz-opt {
+    width: min(460px, calc(100vw - 32px));
+    max-height: min(680px, calc(100dvh - 32px));
+    padding: 0;
+    border: 2px solid var(--fz-ink);
+    border-radius: 28px;
+    background: var(--fz-paper);
+    color: var(--fz-ink);
+    overflow: hidden;
+  }
+  .fz .fz-opt::backdrop {
+    background: rgba(35, 31, 26, 0.55);
+  }
+  .fz .fz-opt__form {
+    display: flex;
+    flex-direction: column;
+    max-height: min(680px, calc(100dvh - 32px));
+  }
+  .fz .fz-opt__body {
+    display: grid;
+    gap: 18px;
+    padding: 16px 22px;
+    overflow-y: auto;
+  }
+  .fz .fz-opt__desc {
+    margin: 0;
+  }
+  .fz .fz-opt__group,
+  .fz .fz-seg {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .fz .fz-opt__group {
+    display: grid;
+    gap: 8px;
+  }
+  .fz .fz-opt__group legend,
+  .fz .fz-seg legend {
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .fz .fz-opt__choices {
+    display: grid;
+    gap: 8px;
+  }
+  .fz .fz-opt__chip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 16px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .fz .fz-opt__chip:has(input:checked) {
+    border-color: var(--fz-ink);
+    box-shadow: inset 0 0 0 1px var(--fz-ink);
+  }
+  .fz .fz-opt__chip:focus-within {
+    outline: 3px solid var(--fz-zaatar);
+    outline-offset: 2px;
+  }
+  .fz .fz-opt__chip input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--fz-zaatar);
+  }
+  .fz .fz-opt__chip span {
+    flex: 1;
+  }
+  .fz .fz-opt__chip em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--fz-brick);
+  }
+  .fz .fz-opt__qty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .fz .fz-opt__qlabel {
+    font-weight: 700;
+  }
+  .fz .fz-opt .fz-cart__foot {
+    position: static;
+  }
+
+  /* ---------- delivery / pickup switch ---------- */
+  .fz .fz-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .fz .fz-seg legend {
+    grid-column: 1 / -1;
+  }
+  .fz .fz-seg label {
+    position: relative;
+  }
+  .fz .fz-seg input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .fz .fz-seg label > span {
+    display: block;
+    padding: 10px 12px;
+    text-align: center;
+    font-weight: 600;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fz .fz-seg label:has(input:checked) > span {
+    background: var(--fz-ink);
+    border-color: var(--fz-ink);
+    color: var(--fz-paper);
+  }
+  .fz .fz-seg input:focus-visible + span {
+    outline: 3px solid var(--fz-zaatar);
+    outline-offset: 2px;
+  }
+  .fz .fz-cart__total--grand {
+    border-top: 1.5px dashed var(--fz-line);
+    padding-top: 8px;
+    font-weight: 700;
+  }
+  .fz .fz-line__opts {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: var(--fz-zaatar-dk);
+  }
+
+  /* ---------- toast ---------- */
+  .fz .fz-toast {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: 88px;
+    z-index: 70;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    margin-inline: auto;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: var(--fz-ink);
+    color: var(--fz-paper);
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(35, 31, 26, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+    pointer-events: none;
+  }
+  .fz .fz-toast.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  /* ---------- order status ---------- */
+  .fz .fz-orderv {
+    padding-block: 24px 80px;
+  }
+  .fz .fz-orderv__grid {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 900px) {
+    .fz .fz-orderv__grid {
+      grid-template-columns: 1.2fr 1fr;
+      align-items: start;
+    }
+  }
+  .fz .fz-orderv__card {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 22px;
+    background: var(--fz-paper);
+  }
+  .fz .fz-orderv__status {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--fz-brick);
+  }
+  .fz .fz-track {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+  }
+  .fz .fz-track__step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 12px;
+    padding-bottom: 20px;
+  }
+  .fz .fz-track__step:last-child {
+    padding-bottom: 0;
+  }
+  .fz .fz-track__step::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 10px;
+    top: 22px;
+    bottom: 0;
+    width: 2px;
+    background: var(--fz-line);
+  }
+  .fz .fz-track__step:last-child::before {
+    display: none;
+  }
+  .fz .fz-track__dot {
+    grid-column: 1;
+    grid-row: 1;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 50%;
+    background: var(--fz-paper);
+  }
+  .fz .fz-track__label {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    font-weight: 600;
+  }
+  .fz .fz-track__note {
+    grid-column: 2;
+    font-size: 0.9rem;
+    color: var(--fz-zaatar-dk);
+  }
+  .fz .fz-track__step.is-done .fz-track__dot,
+  .fz .fz-track__step.is-done::before {
+    background: var(--fz-zaatar);
+    border-color: var(--fz-zaatar);
+  }
+  .fz .fz-track__step.is-done::before {
+    border: 0;
+  }
+  .fz .fz-track__step.is-now .fz-track__dot {
+    background: var(--fz-sesame);
+    box-shadow: 0 0 0 5px rgba(217, 164, 65, 0.3);
+  }
+  .fz .fz-track__step.is-now .fz-track__label {
+    color: var(--fz-brick);
+  }
+  .fz .fz-orderv__lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .fz .fz-orderv__line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px dashed var(--fz-line);
+  }
+  .fz .fz-orderv__line small {
+    color: var(--fz-zaatar-dk);
+  }
+  .fz .fz-orderv__empty {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    padding-block: 24px;
+  }
+  .fz .fz-orderv__t {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  .fz .fz-notfound__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import type { Copy } from './content';
+
+  type Choice = { id: string; delta: number };
+  type Rule = { sizes: Choice[]; extras: Choice[] };
+  type Line = { id: string; size: string; extras: string[]; qty: number };
+  type Data = {
+    lang: 'en' | 'ar';
+    schedule: [number, number][][];
+    items: { id: string; cat: string; price: number; name: string }[];
+    cfg: { rules: Record<string, Rule | undefined>; minOrder: number; areas: { id: string; fee: number }[]; wa: string };
+    t: {
+      cartAria: string;
+      status: Copy['status'];
+      cart: Copy['cart'];
+      order: Copy['order'];
+      options: Copy['options'];
+      delivery: Copy['delivery'];
+      orderView: Copy['orderView'];
+      menu: Pick<Copy['menu'], 'add' | 'added' | 'inBasket' | 'currency' | 'viewBasket' | 'inc' | 'dec' | 'qty'>;
+      menuToggle: string;
+      menuToggleClose: string;
+      visit: { notices: Copy['visit']['notices']; form: Copy['visit']['form'] };
+    };
+  };
+
+  const rootEl = document.querySelector<HTMLElement>('.fz[data-fz]');
+  if (rootEl) init(rootEl);
+
+  function init(root: HTMLElement) {
+    const data = JSON.parse(root.dataset.fz || '{}') as Data;
+    const { t } = data;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = <T extends Element = HTMLElement>(s: string, el: ParentNode = root) => el.querySelector<T>(s);
+    const $$ = <T extends Element = HTMLElement>(s: string, el: ParentNode = root) => Array.from(el.querySelectorAll<T>(s));
+    const fill = (s: string, map: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(map[k] ?? ''));
+    const money = (n: number) => `${n.toFixed(2)} ${t.menu.currency}`;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const hm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+    const notice = (title: string, body: string, preview?: string) => {
+      const fn = (window as unknown as { nbDemoNotice?: (a: string, b: string, c?: string) => void }).nbDemoNotice;
+      if (typeof fn === 'function') fn(title, body, preview);
+      else window.alert(`${title}\n\n${body}${preview ? `\n\n${preview}` : ''}`);
+    };
+
+    /* ---------------- Amman time + oven status ---------------- */
+    const dayIdx: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    function ammanNow() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Amman',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).formatToParts(new Date());
+        const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0';
+        const day = dayIdx[get('weekday')];
+        return {
+          day: day ?? new Date().getDay(),
+          min: (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10),
+        };
+      } catch {
+        const d = new Date();
+        return { day: d.getDay(), min: d.getHours() * 60 + d.getMinutes() };
+      }
+    }
+    const openRange = (day: number, min: number) => data.schedule[day].find(([a, b]) => min >= a && min < b);
+
+    function statusInfo() {
+      const { day, min } = ammanNow();
+      const r = openRange(day, min);
+      if (r) return { open: true, label: t.status.open, sub: fill(t.status.until, { t: hm(r[1]) }) };
+      const later = data.schedule[day].find(([a]) => a > min);
+      if (later) {
+        const brk = data.schedule[day].some(([, b]) => b <= min);
+        return { open: false, label: t.status.closed, sub: fill(brk ? t.status.prayer : t.status.opens, { t: hm(later[0]) }) };
+      }
+      const next = data.schedule[(day + 1) % 7][0];
+      return { open: false, label: t.status.closed, sub: fill(t.status.opensTomorrow, { t: hm(next[0]) }) };
+    }
+    function renderStatus() {
+      const s = statusInfo();
+      $$('[data-status]').forEach((el) => {
+        el.dataset.state = s.open ? 'open' : 'closed';
+        const l = el.querySelector('[data-status-label]');
+        const sub = el.querySelector('[data-status-sub]');
+        if (l) l.textContent = s.label;
+        if (sub) sub.textContent = s.sub;
+      });
+      const { day } = ammanNow();
+      $$('[data-day]').forEach((row) => row.classList.toggle('is-today', row.dataset.day === String(day)));
+    }
+    renderStatus();
+    window.setInterval(renderStatus, 60_000);
+
+    /* ---------------- cart state ---------------- */
+    /* ---------------- cart state: one line per item + options ---------------- */
+    const KEY = 'furn-zaatar:cart';
+    const LEGACY_KEY = 'fz-cart-v1';
+    const items = new Map<string, Data['items'][number]>(data.items.map((i): [string, Data['items'][number]] => [i.id, i]));
+    const cart: Record<string, Line> = {};
+    const rule = (id: string) => data.cfg.rules[items.get(id)?.cat ?? ''];
+    const lineKey = (l: Pick<Line, 'id' | 'size' | 'extras'>) => `${l.id}|${l.size}|${[...l.extras].sort().join(',')}`;
+    const delta = (list: Choice[] | undefined, id: string) => list?.find((c) => c.id === id)?.delta ?? 0;
+    const unitPrice = (l: Line) => {
+      const r = rule(l.id);
+      const base = items.get(l.id)?.price ?? 0;
+      return base + delta(r?.sizes, l.size) + l.extras.reduce((s, e) => s + delta(r?.extras, e), 0);
+    };
+    /** Accepts only well-formed lines so a tampered or old value can never break the drawer. */
+    function sanitise(id: string, raw: Partial<Line>): Line | null {
+      const r = rule(id);
+      const size = r?.sizes.length ? (r.sizes.some((s) => s.id === raw.size) ? String(raw.size) : r.sizes[0].id) : '';
+      const extras = Array.isArray(raw.extras) ? raw.extras.filter((e): e is string => typeof e === 'string' && !!r?.extras.some((x) => x.id === e)) : [];
+      const qty = typeof raw.qty === 'number' ? Math.min(99, Math.floor(raw.qty)) : 0;
+      return qty > 0 ? { id, size, extras: [...new Set(extras)], qty } : null;
+    }
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') {
+        for (const v of Object.values(parsed as Record<string, Partial<Line>>)) {
+          if (v && typeof v.id === 'string' && items.has(v.id)) {
+            const l = sanitise(v.id, v);
+            if (l) cart[lineKey(l)] = l;
+          }
+        }
+      } else {
+        // migrate the earlier per-item basket once
+        const old = window.localStorage.getItem(LEGACY_KEY);
+        const legacy: unknown = old ? JSON.parse(old) : null;
+        if (legacy && typeof legacy === 'object') {
+          for (const [id, q] of Object.entries(legacy as Record<string, unknown>)) {
+            if (items.has(id) && typeof q === 'number') {
+              const l = sanitise(id, { qty: q, size: '', extras: [] });
+              if (l) cart[lineKey(l)] = l;
+            }
+          }
+        }
+      }
+    } catch {
+      /* storage unavailable */
+    }
+    const save = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(Object.values(cart)));
+      } catch {
+        /* ignore */
+      }
+    };
+    const lineList = () => Object.entries(cart);
+    const count = () => lineList().reduce((a, [, l]) => a + l.qty, 0);
+    const qtyOf = (id: string) => lineList().reduce((a, [, l]) => a + (l.id === id ? l.qty : 0), 0);
+    const subtotal = () => lineList().reduce((s, [, l]) => s + unitPrice(l) * l.qty, 0);
+    const isDelivery = () => root.querySelector<HTMLInputElement>('[data-mode]:checked')?.value === 'delivery';
+    const areaFee = () => {
+      const id = root.querySelector<HTMLSelectElement>('[data-area]')?.value ?? '';
+      return data.cfg.areas.find((a) => a.id === id)?.fee ?? 0;
+    };
+    const feeNow = () => (isDelivery() ? areaFee() : 0);
+    const total = () => subtotal() + feeNow();
+    const optText = (l: Line) => {
+      const names = t.options.sizeNames as Record<string, string>;
+      const extra = t.options.extraNames as Record<string, string>;
+      return [l.size ? names[l.size] : '', ...l.extras.map((e) => extra[e])].filter(Boolean).join(' · ');
+    };
+
+    const trash =
+      '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    let current = 'home';
+
+    function renderCart() {
+      const n = count();
+      const sub = subtotal();
+      const delivering = isDelivery();
+      const fee = delivering ? areaFee() : 0;
+      const sum = sub + fee;
+      $$('[data-cart-count]').forEach((b) => {
+        b.textContent = String(n);
+        b.classList.toggle('is-empty', n === 0);
+      });
+      $$('[data-cart-btn]').forEach((b) => b.setAttribute('aria-label', fill(t.cartAria, { n })));
+      const head = $('[data-cart-headcount]');
+      if (head) head.textContent = n ? String(n) : '';
+
+      // per-item "in basket" notes
+      $$('[data-item]').forEach((card) => {
+        const q = qtyOf(card.dataset.item ?? '');
+        const note = card.querySelector<HTMLElement>('[data-in-basket]');
+        if (!note) return;
+        note.hidden = q === 0;
+        note.textContent = q ? fill(t.menu.inBasket, { n: q }) : '';
+      });
+
+      // floating bar
+      const bar = $('[data-bar]');
+      if (bar) {
+        bar.hidden = !(n > 0 && current === 'menu');
+        const bc = $('[data-bar-count]');
+        const bt = $('[data-bar-total]');
+        if (bc) bc.textContent = String(n);
+        if (bt) bt.textContent = money(sum);
+      }
+
+      // drawer
+      const empty = $('[data-cart-empty]');
+      const list = $('[data-cart-lines]');
+      const form = $('[data-order-form]');
+      const foot = $('[data-cart-foot]');
+      if (empty) empty.hidden = n > 0;
+      if (form) form.hidden = n === 0;
+      if (foot) foot.hidden = n === 0;
+      const totalEl = $('[data-cart-total]');
+      if (totalEl) totalEl.textContent = money(sub);
+      const feeRow = $('[data-fee-row]');
+      const grandRow = $('[data-grand-row]');
+      if (feeRow) feeRow.hidden = !delivering;
+      if (grandRow) grandRow.hidden = !delivering;
+      const feeEl = $('[data-cart-fee]');
+      if (feeEl) feeEl.textContent = money(fee);
+      const grandEl = $('[data-cart-grand]');
+      if (grandEl) grandEl.textContent = money(sum);
+
+      // delivery minimum: block submit and explain how far away the order is
+      const short = delivering && sub < data.cfg.minOrder;
+      const minNote = $('[data-min-note]');
+      if (minNote) {
+        minNote.hidden = !short;
+        minNote.textContent = short
+          ? fill(t.cart.minNote, { min: money(data.cfg.minOrder), more: money(data.cfg.minOrder - sub) })
+          : '';
+      }
+      const submit = $<HTMLButtonElement>('[data-order-submit]');
+      if (submit) submit.disabled = n === 0 || short;
+
+      const label = $('[data-pickup-label]');
+      if (label) label.textContent = delivering ? t.cart.deliveryTime : t.cart.pickup;
+      $$<HTMLElement>('[data-delivery-only]').forEach((el) => (el.hidden = !delivering));
+
+      if (list) {
+        list.hidden = n === 0;
+        list.innerHTML = '';
+        lineList().forEach(([key, l]) => {
+          const it = items.get(l.id);
+          if (!it) return;
+          const li = document.createElement('li');
+          li.className = 'fz-line';
+          li.dataset.line = key;
+          const opts = optText(l);
+          li.innerHTML = `
+            <div class="fz-line__art"></div>
+            <div class="fz-line__main">
+              <p class="fz-line__name">${esc(it.name)}</p>
+              ${opts ? `<p class="fz-line__opts">${esc(opts)}</p>` : ''}
+              <p class="fz-line__unit">${esc(money(unitPrice(l)))}</p>
+            </div>
+            <button type="button" class="fz-line__rm" data-line-rm aria-label="${esc(fill(t.cart.remove, { name: it.name }))}">${trash}</button>
+            <div class="fz-stepper" role="group" aria-label="${esc(it.name)}">
+              <button type="button" data-line-dec aria-label="${esc(t.menu.dec)}">−</button>
+              <output aria-live="polite">${l.qty}</output>
+              <button type="button" data-line-inc aria-label="${esc(t.menu.inc)}">+</button>
+            </div>
+            <p class="fz-line__sum">${esc(money(unitPrice(l) * l.qty))}</p>`;
+          const art = root.querySelector(`.fz-card[data-item="${l.id}"] .fz-card__art :is(svg, img)`);
+          if (art) li.querySelector('.fz-line__art')?.appendChild(art.cloneNode(true));
+          list.appendChild(li);
+        });
+      }
+    }
+
+    function add(line: Omit<Line, 'qty'>, q: number, from?: HTMLElement) {
+      const key = lineKey(line);
+      const prev = cart[key]?.qty ?? 0;
+      cart[key] = { ...line, qty: Math.min(99, prev + q) };
+      save();
+      renderCart();
+      if (from) fly(from);
+    }
+    function setQty(key: string, q: number, focusSel: string | null) {
+      if (!cart[key]) return;
+      if (q <= 0) delete cart[key];
+      else cart[key].qty = Math.min(99, q);
+      save();
+      renderCart();
+      const target = focusSel ? $(`[data-line="${key}"] ${focusSel}`) : null;
+      (target ?? $('[data-cart-close-btn]'))?.focus();
+    }
+
+    function popBadge() {
+      const badge = $('[data-cart-count]');
+      if (!badge) return;
+      if (reduce) {
+        badge.classList.remove('is-pop');
+        void badge.offsetWidth;
+        badge.classList.add('is-pop');
+        return;
+      }
+      gsap.fromTo(badge, { scale: 1.7 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+    }
+    function fly(from: HTMLElement) {
+      const btn = $('[data-cart-btn]');
+      if (!btn || reduce) {
+        popBadge();
+        return;
+      }
+      const a = from.getBoundingClientRect();
+      const b = btn.getBoundingClientRect();
+      const dot = document.createElement('span');
+      dot.className = 'fz-flydot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.style.left = `${a.left + a.width / 2 - 14}px`;
+      dot.style.top = `${a.top + a.height / 2 - 14}px`;
+      document.body.appendChild(dot);
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      gsap.fromTo(dot, { scale: 0.4 }, { scale: 1.15, duration: 0.18, ease: 'back.out(3)' });
+      gsap.to(dot, { x: dx, duration: 0.75, ease: 'power2.out' });
+      gsap.to(dot, {
+        y: dy,
+        duration: 0.75,
+        ease: 'power2.in',
+        onComplete: () => {
+          dot.remove();
+          popBadge();
+          gsap.fromTo(btn, { rotate: -8 }, { rotate: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)', clearProps: 'transform' });
+        },
+      });
+      gsap.to(dot, { scale: 0.45, rotate: 220, duration: 0.57, delay: 0.18, ease: 'power2.in' });
+    }
+    function flash(btn: HTMLElement) {
+      const label = btn.querySelector('[data-add-label]');
+      if (!label) return;
+      btn.classList.add('is-added');
+      label.textContent = `✓ ${t.menu.added}`;
+      window.clearTimeout(Number(btn.dataset.timer || 0));
+      btn.dataset.timer = String(
+        window.setTimeout(() => {
+          btn.classList.remove('is-added');
+          label.textContent = t.menu.add;
+        }, 1300),
+      );
+    }
+
+    /* ---------------- pickup slots ---------------- */
+    function renderSlots() {
+      const sel = $<HTMLSelectElement>('[data-pickup]');
+      if (!sel) return;
+      const prev = sel.value;
+      const { day, min } = ammanNow();
+      const opts: { v: string; l: string }[] = [];
+      const r = openRange(day, min);
+      // delivery needs a longer lead than a counter pickup
+      const lead = isDelivery() ? 45 : 20;
+      if (r && r[1] - min >= lead) opts.push({ v: 'asap', l: isDelivery() ? t.cart.asapDelivery : t.cart.asap });
+      const start = Math.ceil((min + lead) / 15) * 15;
+      for (let m = start; m < start + 36 * 60 && opts.length < 12; m += 15) {
+        const d = (day + Math.floor(m / 1440)) % 7;
+        const mm = m % 1440;
+        const ok = data.schedule[d].some(([a, b]) => mm >= a && mm <= b - 15);
+        if (!ok) continue;
+        const l = `${m < 1440 ? t.cart.today : t.cart.tomorrow} · ${hm(mm)}`;
+        opts.push({ v: l, l });
+      }
+      sel.innerHTML = '';
+      opts.forEach((o) => sel.add(new Option(o.l, o.v)));
+      if (opts.some((o) => o.v === prev)) sel.value = prev;
+      const note = $('[data-closed-note]');
+      if (note) note.hidden = !!r;
+    }
+
+    /* ---------------- cart drawer ---------------- */
+    const cartEl = $('[data-cart]');
+    const panel = $('[data-cart-panel]');
+    let cartOpen = false;
+    let lastFocus: HTMLElement | null = null;
+    let closeTimer = 0;
+    function openCart(from?: HTMLElement) {
+      if (!cartEl || cartOpen) return;
+      cartOpen = true;
+      lastFocus = from ?? (document.activeElement as HTMLElement | null);
+      window.clearTimeout(closeTimer);
+      closeMenu();
+      renderSlots();
+      cartEl.hidden = false;
+      document.documentElement.classList.add('fz-lock');
+      requestAnimationFrame(() => requestAnimationFrame(() => cartEl.classList.add('is-open')));
+      window.setTimeout(() => $('[data-cart-close-btn]')?.focus(), 60);
+    }
+    function closeCart(restore = true) {
+      if (!cartEl || !cartOpen) return;
+      cartOpen = false;
+      cartEl.classList.remove('is-open');
+      document.documentElement.classList.remove('fz-lock');
+      closeTimer = window.setTimeout(() => (cartEl.hidden = true), reduce ? 0 : 450);
+      if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    }
+    $('[data-cart-scrim]')?.addEventListener('click', () => closeCart());
+
+    /* ---------------- item options dialog ---------------- */
+    const optDlg = $<HTMLDialogElement>('[data-opt]');
+    const optForm = $<HTMLFormElement>('[data-opt-form]');
+    let optId = '';
+    let optSize = '';
+    let optExtras = new Set<string>();
+    let optQty = 1;
+    let optFrom: HTMLElement | null = null;
+
+    function optLine(): Omit<Line, 'qty'> {
+      return { id: optId, size: optSize, extras: [...optExtras] };
+    }
+    function updateOpt() {
+      const sum = unitPrice({ ...optLine(), qty: optQty }) * optQty;
+      const qEl = $('[data-opt-qty]');
+      if (qEl) qEl.textContent = String(optQty);
+      const tEl = $('[data-opt-total]');
+      if (tEl) tEl.textContent = money(sum);
+      const lbl = $('[data-opt-submit-label]');
+      if (lbl) lbl.textContent = fill(t.options.addTo, { price: money(sum) });
+      const dec = $<HTMLButtonElement>('[data-opt-dec]');
+      if (dec) dec.disabled = optQty <= 1;
+    }
+    function openItem(id: string, from: HTMLElement) {
+      const it = items.get(id);
+      if (!optDlg || !optForm || !it) return;
+      const r = rule(id);
+      const card = from.closest<HTMLElement>('[data-item]');
+      optId = id;
+      optFrom = from;
+      optQty = 1;
+      optSize = r?.sizes[0]?.id ?? '';
+      optExtras = new Set();
+
+      const title = $('[data-opt-title]');
+      if (title) title.textContent = it.name;
+      const desc = $('[data-opt-desc]');
+      if (desc) desc.textContent = card?.querySelector('.fz-card__desc')?.textContent ?? '';
+
+      const sizes = r?.sizes ?? [];
+      const extras = r?.extras ?? [];
+      const sizeNames = t.options.sizeNames as Record<string, string>;
+      const extraNames = t.options.extraNames as Record<string, string>;
+      const sizeBox = $('[data-opt-sizes]');
+      const sizeList = $('[data-opt-sizes-list]');
+      if (sizeBox) sizeBox.hidden = !sizes.length;
+      if (sizeList)
+        sizeList.innerHTML = sizes
+          .map(
+            (s, i) =>
+              `<label class="fz-opt__chip"><input type="radio" name="opt-size" value="${esc(s.id)}"${i === 0 ? ' checked' : ''} /><span>${esc(sizeNames[s.id] ?? s.id)}</span>${s.delta ? `<em>+${esc(money(s.delta))}</em>` : ''}</label>`,
+          )
+          .join('');
+      const extraBox = $('[data-opt-extras]');
+      const extraList = $('[data-opt-extras-list]');
+      if (extraBox) extraBox.hidden = !extras.length;
+      if (extraList)
+        extraList.innerHTML = extras
+          .map(
+            (e) =>
+              `<label class="fz-opt__chip"><input type="checkbox" name="opt-extra" value="${esc(e.id)}" /><span>${esc(extraNames[e.id] ?? e.id)}</span><em>+${esc(money(e.delta))}</em></label>`,
+          )
+          .join('');
+      updateOpt();
+      if (!optDlg.open) optDlg.showModal();
+    }
+    optForm?.addEventListener('change', (e) => {
+      const f = e.target as HTMLInputElement;
+      if (f.name === 'opt-size') optSize = f.value;
+      if (f.name === 'opt-extra') {
+        if (f.checked) optExtras.add(f.value);
+        else optExtras.delete(f.value);
+      }
+      updateOpt();
+    });
+    optDlg?.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!b || !optDlg.contains(b)) return;
+      if (b.matches('[data-opt-inc]')) optQty = Math.min(99, optQty + 1);
+      else if (b.matches('[data-opt-dec]')) optQty = Math.max(1, optQty - 1);
+      else if (b.matches('[data-opt-close]')) optDlg.close();
+      else return;
+      updateOpt();
+    });
+    optForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!optId) return;
+      add(optLine(), optQty, optFrom ?? undefined);
+      const it = items.get(optId);
+      const btn = optFrom;
+      optDlg?.close();
+      if (btn) flash(btn);
+      if (it) toast(fill(t.options.added, { name: it.name }));
+    });
+
+    /* ---------------- toast ---------------- */
+    const toastEl = $('[data-toast]');
+    let toastTimer = 0;
+    function toast(msg: string) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('is-on');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toastEl.classList.remove('is-on'), 2600);
+    }
+
+    /* ---------------- mobile menu ---------------- */
+    const burger = $('[data-burger]');
+    const mnav = $('[data-mnav]');
+    const burgerLabel = $('[data-burger-label]');
+    function closeMenu() {
+      if (!burger || !mnav || mnav.hidden) return;
+      mnav.hidden = true;
+      burger.setAttribute('aria-expanded', 'false');
+      if (burgerLabel) burgerLabel.textContent = t.menuToggle;
+      burger.setAttribute("aria-label", t.menuToggle);
+    }
+    burger?.addEventListener('click', () => {
+      if (!mnav) return;
+      const open = mnav.hidden;
+      mnav.hidden = !open;
+      burger.setAttribute('aria-expanded', String(open));
+      if (burgerLabel) burgerLabel.textContent = open ? t.menuToggleClose : t.menuToggle;
+      burger.setAttribute("aria-label", open ? t.menuToggleClose : t.menuToggle);
+      if (open) mnav.querySelector<HTMLElement>('a')?.focus();
+    });
+
+    /* ---------------- keyboard ---------------- */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.querySelector('dialog[open]')) return;
+        if (cartOpen) {
+          e.preventDefault();
+          closeCart();
+        } else if (mnav && !mnav.hidden) {
+          closeMenu();
+          burger?.focus();
+        }
+        return;
+      }
+      if (e.key === 'Tab' && cartOpen && panel && panel.contains(document.activeElement)) {
+        const f = $$<HTMLElement>('button:not([disabled]):not([hidden]), a[href], input, select, textarea', panel).filter(
+          (el) => el.offsetParent !== null,
+        );
+        if (!f.length) return;
+        const first = f[0];
+        const last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    /* ---------------- clicks (delegated) ---------------- */
+    root.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('button, a');
+      if (!el || !root.contains(el)) return;
+
+      if (el.matches('[data-skip]')) {
+        e.preventDefault();
+        $('#fz-main')?.focus();
+        return;
+      }
+      if (el.matches('[data-noop]')) {
+        e.preventDefault();
+        return;
+      }
+      if (el.matches('[data-top]')) {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        return;
+      }
+
+      const card = el.closest<HTMLElement>('[data-item]');
+      if (card && el.matches('[data-add]')) {
+        const id = card.dataset.item;
+        if (id) openItem(id, el);
+        return;
+      }
+
+      const line = el.closest<HTMLElement>('[data-line]');
+      if (line) {
+        const key = line.dataset.line ?? '';
+        const cur = cart[key]?.qty ?? 0;
+        if (el.matches('[data-line-inc]')) setQty(key, cur + 1, '[data-line-inc]');
+        else if (el.matches('[data-line-dec]')) setQty(key, cur - 1, '[data-line-dec]');
+        else if (el.matches('[data-line-rm]')) setQty(key, 0, null);
+        return;
+      }
+
+      if (el.matches('[data-cart-open]')) {
+        openCart(el);
+        return;
+      }
+      if (el.matches('[data-cart-close]')) {
+        closeCart(el.tagName !== 'A');
+        return;
+      }
+
+      if (el.matches('[data-tab]')) {
+        const sec = $(`#fz-cat-${el.dataset.tab}`);
+        sec?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+
+      if (el.matches('[data-notice]')) {
+        const k = el.dataset.notice as keyof Data['t']['visit']['notices'];
+        const n = t.visit.notices[k];
+        if (n) notice(n.t, n.b, n.p || undefined);
+      }
+    });
+
+    /* ---------------- forms ---------------- */
+    const digits = (s: string) =>
+      s
+        .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const phoneOk = (s: string) => /^(?:\+?962|00962|0)?7[789]\d{7}$/.test(digits(s).replace(/[\s\-().]/g, ''));
+    const setErr = (input: HTMLElement | null, bad: boolean) => {
+      if (!input) return;
+      input.setAttribute('aria-invalid', String(bad));
+      const err = input.parentElement?.querySelector<HTMLElement>('[data-err]');
+      if (err) err.hidden = !bad;
+    };
+    // live re-validation once a field has been flagged
+    root.addEventListener('input', (e) => {
+      const f = e.target as HTMLInputElement;
+      if (f.getAttribute('aria-invalid') !== 'true') return;
+      const ok = f.type === 'tel' ? phoneOk(f.value) : f.type === 'date' ? !!f.value : f.value.trim().length >= 2;
+      if (ok) setErr(f, false);
+    });
+
+    /* ---------------- checkout: save order, build wa.me link, open status ---------------- */
+    const ORDER_KEY = 'furn-zaatar:order';
+    type Order = {
+      code: string;
+      placedAt: number;
+      mode: 'pickup' | 'delivery';
+      slot: string;
+      area: string;
+      address: string;
+      fee: number;
+      subtotal: number;
+      total: number;
+      name: string;
+      phone: string;
+      lines: { name: string; opts: string; qty: number; sum: number }[];
+      msg: string;
+    };
+    const readOrder = (): Order | null => {
+      try {
+        const raw = window.localStorage.getItem(ORDER_KEY);
+        const o = raw ? (JSON.parse(raw) as Order) : null;
+        return o && typeof o.placedAt === 'number' && Array.isArray(o.lines) ? o : null;
+      } catch {
+        return null;
+      }
+    };
+    const waUrl = (msg: string) => `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+    const orderForm = $<HTMLFormElement>('[data-order-form]');
+    orderForm?.addEventListener('change', (e) => {
+      if ((e.target as HTMLElement).matches('[data-mode], [data-area]')) {
+        renderSlots();
+        renderCart();
+      }
+    });
+    orderForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!count()) return;
+      const name = orderForm.querySelector<HTMLInputElement>('#fz-name');
+      const phone = orderForm.querySelector<HTMLInputElement>('#fz-phone');
+      const addr = orderForm.querySelector<HTMLInputElement>('#fz-addr');
+      const sel = orderForm.querySelector<HTMLSelectElement>('[data-pickup]');
+      const area = orderForm.querySelector<HTMLSelectElement>('[data-area]');
+      if (!name || !phone) return;
+      const delivering = isDelivery();
+      const nameBad = name.value.trim().length < 2;
+      const phoneBad = !phoneOk(phone.value);
+      const addrBad = delivering && !!addr && addr.value.trim().length < 4;
+      setErr(name, nameBad);
+      setErr(phone, phoneBad);
+      setErr(addr, addrBad);
+      if (nameBad) return name.focus();
+      if (phoneBad) return phone.focus();
+      if (addrBad) return addr?.focus();
+      if (delivering && subtotal() < data.cfg.minOrder) return renderCart();
+
+      const fee = delivering ? areaFee() : 0;
+      const areaName = area?.selectedOptions[0]?.text ?? '';
+      const slot = sel?.selectedOptions[0]?.text ?? '';
+      const code = `FZ-${Math.floor(1000 + Math.random() * 9000)}`;
+      const lineItems = lineList().map(([, l]) => {
+        const it = items.get(l.id);
+        const opts = optText(l);
+        return { name: it?.name ?? l.id, opts, qty: l.qty, sum: unitPrice(l) * l.qty };
+      });
+      const modeLine = delivering
+        ? `${t.cart.deliveryMode}: ${areaName}, ${addr?.value.trim() ?? ''}`
+        : `${t.order.pickup}: ${slot}`;
+      const msg = [
+        t.order.greeting,
+        `${t.orderView.code.replace('{code}', code)}`,
+        '',
+        ...lineItems.map((l) => `• ${l.qty} × ${l.name}${l.opts ? ` (${l.opts})` : ''}  —  ${money(l.sum)}`),
+        '',
+        `${t.order.subtotal}: ${money(subtotal())}`,
+        ...(delivering ? [`${t.cart.fee}: ${money(fee)}`] : []),
+        `${t.cart.total}: ${money(subtotal() + fee)}`,
+        modeLine,
+        ...(delivering ? [`${t.order.pickup}: ${slot}`] : []),
+        `${t.order.name}: ${name.value.trim()}`,
+        `${t.order.phone}: ${digits(phone.value.trim())}`,
+        '',
+        t.order.foot,
+      ].join('\n');
+
+      const order: Order = {
+        code,
+        placedAt: Date.now(),
+        mode: delivering ? 'delivery' : 'pickup',
+        slot,
+        area: areaName,
+        address: delivering ? (addr?.value.trim() ?? '') : '',
+        fee,
+        subtotal: subtotal(),
+        total: subtotal() + fee,
+        name: name.value.trim(),
+        phone: digits(phone.value.trim()),
+        lines: lineItems,
+        msg,
+      };
+      try {
+        window.localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+      } catch {
+        /* storage unavailable: the status page will simply be empty */
+      }
+      for (const k of Object.keys(cart)) delete cart[k];
+      save();
+      orderForm.reset();
+      renderCart();
+      if (window.location.hash === '#/order') route(false);
+      else window.location.hash = '#/order';
+    });
+
+    const catForm = $<HTMLFormElement>('[data-catering-form]');
+    const dateInput = catForm?.querySelector<HTMLInputElement>('#fz-c-date');
+    if (dateInput) {
+      const d = new Date(Date.now() + 2 * 864e5);
+      dateInput.min = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    catForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = catForm.querySelector<HTMLInputElement>('#fz-c-name');
+      const phone = catForm.querySelector<HTMLInputElement>('#fz-c-phone');
+      const guests = catForm.querySelector<HTMLSelectElement>('#fz-c-guests');
+      const msgEl = catForm.querySelector<HTMLTextAreaElement>('#fz-c-msg');
+      if (!name || !phone || !dateInput) return;
+      const bad = {
+        name: name.value.trim().length < 2,
+        phone: !phoneOk(phone.value),
+        date: !dateInput.value,
+      };
+      setErr(name, bad.name);
+      setErr(phone, bad.phone);
+      setErr(dateInput, bad.date);
+      if (bad.name) return name.focus();
+      if (bad.phone) return phone.focus();
+      if (bad.date) return dateInput.focus();
+      const f = t.visit.form;
+      const preview = [
+        f.head,
+        '',
+        `${t.order.name}: ${name.value.trim()}`,
+        `${t.order.phone}: ${digits(phone.value.trim())}`,
+        `${f.date}: ${dateInput.value}`,
+        `${f.guestsLabel}: ${guests?.value ?? ''}`,
+        msgEl?.value.trim() ? `${f.notesLabel}: ${msgEl.value.trim()}` : '',
+      ]
+        .filter((l, i) => l !== '' || i === 1)
+        .join('\n');
+      notice(f.noticeTitle, f.noticeBody, preview);
+    });
+
+    /* ---------------- header shadow ---------------- */
+    const header = $('[data-header]');
+    const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    /* ---------------- menu scroll-spy ---------------- */
+    let spyObs: IntersectionObserver | null = null;
+    function spy() {
+      if (spyObs || !('IntersectionObserver' in window)) return;
+      const tabs = $$('[data-tab]');
+      const row = $('[data-tabs]');
+      spyObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            const id = (en.target as HTMLElement).dataset.cat;
+            tabs.forEach((tb) => {
+              const on = tb.dataset.tab === id;
+              tb.setAttribute('aria-current', on ? 'true' : 'false');
+              if (on && row) {
+                const tr = tb.getBoundingClientRect();
+                const rr = row.getBoundingClientRect();
+                const delta = tr.left + tr.width / 2 - (rr.left + rr.width / 2);
+                row.scrollBy({ left: delta, behavior: reduce ? 'auto' : 'smooth' });
+              }
+            });
+          });
+        },
+        { rootMargin: '-35% 0px -60% 0px' },
+      );
+      $$('[data-cat]').forEach((s) => spyObs?.observe(s));
+    }
+
+    /* ---------------- order status timeline ---------------- */
+    const orderRoot = $('[data-order-root]');
+    const OV = t.orderView;
+    const STAGE_AT = [0, 2, 12, 25]; // minutes after the order was sent
+    const fmtTime = (ms: number) =>
+      new Date(ms).toLocaleTimeString(data.lang === 'ar' ? 'ar-JO' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Amman' });
+
+    function renderOrder() {
+      if (!orderRoot) return;
+      const o = readOrder();
+      if (!o) {
+        orderRoot.dataset.sig = '';
+        orderRoot.innerHTML = `
+          <div class="fz-orderv__empty">
+            <p class="fz-orderv__t">${esc(OV.emptyTitle)}</p>
+            <p class="fz-body">${esc(OV.emptyBody)}</p>
+            <a class="fz-btn fz-btn--primary" href="#/menu">${esc(OV.emptyCta)}</a>
+          </div>`;
+        return;
+      }
+      const elapsed = (Date.now() - o.placedAt) / 60000;
+      let stage = 0;
+      STAGE_AT.forEach((at, i) => {
+        if (elapsed >= at) stage = i;
+      });
+      const finished = stage === STAGE_AT.length - 1;
+      const sig = `${o.code}:${stage}`;
+      if (orderRoot.dataset.sig === sig) return; // only touch the DOM when the stage changes
+      orderRoot.dataset.sig = sig;
+
+      const labels = o.mode === 'delivery' ? OV.stagesDelivery : OV.stagesPickup;
+      const left = finished ? 0 : Math.max(1, Math.ceil(STAGE_AT[stage + 1] - elapsed));
+      const modeText = o.mode === 'delivery' ? fill(OV.modeDelivery, { area: o.area }) : OV.modePickup;
+      const slotText = o.mode === 'delivery' ? fill(OV.deliveryAt, { t: o.slot }) : fill(OV.pickupAt, { t: o.slot });
+      const track = labels
+        .map((label, i) => {
+          const cls = i < stage || finished ? 'is-done' : i === stage ? 'is-now' : '';
+          const note = i < stage || (finished && i === stage) ? '' : i === stage ? fill(OV.left, { m: left }) : '';
+          return `<li class="fz-track__step ${cls}"${i === stage && !finished ? ' aria-current="step"' : ''}>
+            <span class="fz-track__dot" aria-hidden="true"></span>
+            <span class="fz-track__label">${esc(label)}</span>
+            ${note ? `<span class="fz-track__note">${esc(note)}</span>` : ''}
+          </li>`;
+        })
+        .join('');
+      const lines = o.lines
+        .map(
+          (l) => `<li class="fz-orderv__line">
+            <span><strong>${l.qty} × ${esc(l.name)}</strong>${l.opts ? `<br /><small>${esc(l.opts)}</small>` : ''}</span>
+            <span>${esc(money(l.sum))}</span>
+          </li>`,
+        )
+        .join('');
+
+      orderRoot.innerHTML = `
+        <div class="fz-orderv__grid">
+          <article class="fz-orderv__card" aria-labelledby="fz-ov-code">
+            <h2 class="fz-h3" id="fz-ov-code">${esc(fill(OV.code, { code: o.code }))}</h2>
+            <p class="fz-small">${esc(fill(OV.placed, { t: fmtTime(o.placedAt) }))} · ${esc(modeText)} · ${esc(slotText)}</p>
+            <p class="fz-orderv__status" role="status">${finished ? esc(OV.done) : esc(labels[stage])}</p>
+            <ol class="fz-track">${track}</ol>
+          </article>
+          <aside class="fz-orderv__card">
+            <h2 class="fz-h3">${esc(OV.items)}</h2>
+            <ul class="fz-orderv__lines">${lines}</ul>
+            <div class="fz-cart__total"><span>${esc(t.cart.subtotal)}</span><strong>${esc(money(o.subtotal))}</strong></div>
+            ${o.mode === 'delivery' ? `<div class="fz-cart__total"><span>${esc(t.cart.fee)}</span><strong>${esc(money(o.fee))}</strong></div>` : ''}
+            <div class="fz-cart__total fz-cart__total--grand"><span>${esc(t.cart.total)}</span><strong>${esc(money(o.total))}</strong></div>
+            <a class="fz-btn fz-btn--wa" href="${esc(waUrl(o.msg))}" target="_blank" rel="noopener">${esc(OV.sendAgain)}</a>
+            <p class="fz-small">${esc(OV.sendNote)}</p>
+            <button class="fz-btn fz-btn--ghost" type="button" data-order-clear>${esc(OV.clear)}</button>
+          </aside>
+        </div>`;
+    }
+    orderRoot?.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-order-clear]');
+      if (!b) return;
+      if (b.dataset.armed !== '1') {
+        b.dataset.armed = '1';
+        b.textContent = OV.clearConfirm;
+        return;
+      }
+      try {
+        window.localStorage.removeItem(ORDER_KEY);
+      } catch {
+        /* ignore */
+      }
+      orderRoot.dataset.sig = '';
+      renderOrder();
+    });
+    window.setInterval(() => {
+      if (current === 'order') renderOrder();
+    }, 15_000);
+
+    /* ---------------- router ---------------- */
+    const views = $$('[data-view]');
+    const navLinks = $$<HTMLAnchorElement>('[data-route]');
+    function route(initial = false) {
+      const h = window.location.hash;
+      if (h && !h.startsWith('#/')) return; // plain in-page anchors
+      const name = h.replace(/^#\/?/, '').split(/[/?]/)[0] || 'home';
+      const view = views.find((v) => v.dataset.view === name) ?? views.find((v) => v.dataset.view === 'notfound') ?? views[0];
+      if (!view) return;
+      const key = view.dataset.view ?? 'home';
+      closeMenu();
+      closeCart(false);
+      views.forEach((v) => (v.hidden = v !== view));
+      navLinks.forEach((a) => (a.dataset.route === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+      root.dataset.current = key;
+      current = key;
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      if (!initial) view.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      renderCart();
+      if (key === 'order') renderOrder();
+      if (key === 'menu') spy();
+      if (!reduce) {
+        gsap.fromTo(view, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
+        const rev = Array.from(view.querySelectorAll<HTMLElement>('[data-reveal]')).filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.top < window.innerHeight * 1.1;
+        });
+        if (rev.length)
+          gsap.fromTo(
+            rev,
+            { y: 26, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay: 0.05, clearProps: 'transform,opacity,visibility' },
+          );
+      }
+    }
+    window.addEventListener('hashchange', () => route(false));
+    route(true);
+  }
+</script>

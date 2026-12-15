@@ -1,0 +1,104 @@
+---
+import { mark, glyph } from './mark';
+
+interface Props {
+  lang: 'en' | 'ar';
+  tone?: 'default' | 'light';
+  size?: number;
+}
+const { lang, tone = 'default', size = 40 } = Astro.props;
+const isAr = lang === 'ar';
+
+const badge = size >= 56;
+const copy = {
+  en: { name: 'Furn Zaatar', sub: 'Bakery · since 1987' },
+  ar: { name: 'فرن زعتر', sub: 'مخبز · منذ ١٩٨٧' },
+}[lang];
+---
+
+<span class:list={['fz-brandlogo', tone === 'light' && 'fz-brandlogo--light']} lang={lang} style={`--mark-size:${size}px`}>
+  {badge ? (
+    <span class="fz-brandlogo__mark fz-brandlogo__mark--badge" aria-hidden="true">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <path id="fz-arc-top" d="M16 50A34 34 0 0 1 84 50" />
+          <path id="fz-arc-bot" d="M10 50A40 40 0 0 0 90 50" />
+        </defs>
+        <circle cx="50" cy="50" r="49" fill="#f6ead2" />
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#8c2f1b" stroke-width="2" />
+        <circle cx="50" cy="50" r="30" fill="none" stroke="#8c2f1b" stroke-width="0.8" />
+        <text class="fz-bt" font-size="8.5" letter-spacing={isAr ? '0' : '2.2'} fill="#8c2f1b" text-anchor="middle"><textPath href="#fz-arc-top" startOffset="50%">{isAr ? 'فرن على الحطب' : 'WOOD-FIRED'}</textPath></text>
+        <text class="fz-bt" font-size="8.5" letter-spacing={isAr ? '0' : '2.2'} fill="#8c2f1b" text-anchor="middle"><textPath href="#fz-arc-bot" startOffset="50%">{isAr ? 'منذ ١٩٨٧' : 'EST. 1987'}</textPath></text>
+        <g transform="translate(20 19) scale(.6)" set:html={glyph} />
+      </svg>
+    </span>
+  ) : (
+    <span class="fz-brandlogo__mark" aria-hidden="true" set:html={mark} />
+  )}
+  <span class="fz-brandlogo__type">
+    <span class="fz-brandlogo__name">{copy.name}</span>
+    <span class="fz-brandlogo__sub">{copy.sub}</span>
+  </span>
+</span>
+
+<style>
+  .fz-brandlogo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--mark-size) * 0.3);
+    color: #231f1a;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+  .fz-brandlogo__mark {
+    flex: none;
+    display: block;
+    width: var(--mark-size);
+    height: var(--mark-size);
+    transition: transform 0.4s var(--fz-ease, ease);
+  }
+  .fz-brandlogo__mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .fz-brandlogo__mark--badge { width: calc(var(--mark-size) * 1.3); height: calc(var(--mark-size) * 1.3); }
+  .fz-bt { font-family: var(--fz-sans), sans-serif; font-weight: 700; }
+  .fz-brandlogo__type {
+    display: grid;
+    line-height: 1;
+  }
+  .fz-brandlogo__name {
+    font-family: var(--fz-display), Georgia, serif;
+    font-weight: 600;
+    font-size: calc(var(--mark-size) * 0.54);
+    letter-spacing: -0.02em;
+    font-variation-settings: 'opsz' 60, 'SOFT' 50;
+    color: inherit;
+  }
+  .fz-brandlogo__sub {
+    margin-top: calc(var(--mark-size) * 0.14);
+    font-family: var(--fz-sans), system-ui, sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--mark-size) * 0.19);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #8c2f1b;
+  }
+  .fz-brandlogo:lang(ar) .fz-brandlogo__name {
+    font-weight: 600;
+    font-size: calc(var(--mark-size) * 0.52);
+    letter-spacing: 0;
+  }
+  .fz-brandlogo:lang(ar) .fz-brandlogo__sub {
+    font-size: calc(var(--mark-size) * 0.26);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .fz-brandlogo--light {
+    color: #f6ead2;
+  }
+  .fz-brandlogo--light .fz-brandlogo__sub {
+    color: #d9a441;
+  }
+</style>

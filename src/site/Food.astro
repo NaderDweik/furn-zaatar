@@ -1,0 +1,325 @@
+---
+// Flat, ink-outlined food illustrations for Furn Zaatar. One shared style:
+// 2.2px charcoal outline, limited palette, plate in the background.
+import type { ArtKind } from './content';
+import Photo from '../Photo.astro';
+import { photosFor } from '../photo';
+
+interface Props {
+  kind: ArtKind;
+  plate?: string;
+  class?: string;
+  lang: 'en' | 'ar';
+}
+const { kind, plate = '#efdcb8', class: cls, lang } = Astro.props;
+
+// Real photo per menu item (slot = item-<id>); kinds without a photo keep the illustration.
+const ph = photosFor('furn-zaatar');
+const slotByKind: Record<string, string> = {
+  'man-zaatar': 'item-zaatar',
+  'man-cheese': 'item-cheese',
+  'man-half': 'item-half',
+  'man-muhammara': 'item-muhammara',
+  'kaak-egg': 'item-kaak-egg',
+};
+const photo = ph[slotByKind[kind] ?? `item-${kind}`];
+
+const ink = '#231f1a';
+const crust = '#c98a45';
+const crustDk = '#a5652c';
+const dough = '#ecc993';
+const zaatar = '#5b6b2f';
+const zaatarDk = '#3f4a1f';
+const leaf = '#7d8f3a';
+const brick = '#8c2f1b';
+const ember = '#d0562a';
+const sesame = '#d9a441';
+const cheese = '#fbf3e0';
+const cream = '#f6ead2';
+
+// deterministic scatter inside a circle
+function scatter(n: number, r: number, seed: number, cx = 60, cy = 62) {
+  let s = seed;
+  const rnd = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+  return Array.from({ length: n }, () => {
+    const a = rnd() * Math.PI * 2;
+    const d = Math.sqrt(rnd()) * r;
+    return {
+      x: +(cx + Math.cos(a) * d).toFixed(1),
+      y: +(cy + Math.sin(a) * d).toFixed(1),
+      rot: Math.round(rnd() * 180),
+    };
+  });
+}
+const pt = (cx: number, cy: number, r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+};
+
+const isManousheh = kind.startsWith('man-');
+const topping =
+  kind === 'man-zaatar' ? zaatar : kind === 'man-cheese' ? cheese : kind === 'man-muhammara' ? brick : zaatar;
+const sesameDots = scatter(26, 31, 7);
+const greenDots = scatter(18, 31, 21);
+const blisters = scatter(7, 25, 13);
+const walnuts = scatter(8, 26, 31);
+const charSpots = [20, 75, 140, 200, 250, 320].map((d) => pt(60, 62, 40, d).split(' ').map(Number));
+
+// ka'ak ring sesame
+const ringSeeds = (cx: number, cy: number, rx: number, ry: number, n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.08 : -0.05);
+    const off = i % 3 === 0 ? 0.9 : i % 3 === 1 ? 1.08 : 1;
+    return {
+      x: +(cx + Math.cos(a) * rx * off).toFixed(1),
+      y: +(cy + Math.sin(a) * ry * off).toFixed(1),
+      rot: Math.round((a * 180) / Math.PI + 90),
+    };
+  });
+const kaakSeeds = ringSeeds(60, 62, 37, 23, 30);
+const kaakEggSeeds = ringSeeds(48, 56, 29, 18, 22);
+
+const taboonDimples = scatter(16, 30, 5, 60, 62);
+const nigella = scatter(14, 18, 17, 60, 60);
+const pistachio = scatter(16, 14, 3, 54, 62);
+const shreds = scatter(22, 36, 41, 54, 62);
+
+// knafeh: tray with a slice pulled out
+const kc = { x: 54, y: 62 };
+const kr = 44;
+const trayPath = `M${kc.x} ${kc.y} L${pt(kc.x, kc.y, kr, 22)} A${kr} ${kr} 0 1 1 ${pt(kc.x, kc.y, kr, -22)} Z`;
+const sc = { x: 63, y: 62 };
+const slicePath = `M${sc.x} ${sc.y} L${pt(sc.x, sc.y, kr, -22)} A${kr} ${kr} 0 0 1 ${pt(sc.x, sc.y, kr, 22)} Z`;
+
+const maamoulDomes = [
+  { x: 40, y: 64, r: 20 },
+  { x: 80, y: 64, r: 20 },
+  { x: 60, y: 86, r: 22 },
+];
+const rhombi = [
+  { x: 45, y: 44 },
+  { x: 75, y: 44 },
+  { x: 60, y: 72 },
+  { x: 30, y: 72 },
+  { x: 90, y: 72 },
+];
+---
+{photo ? (
+<Photo p={photo} lang={lang} ar={1} width={320} sizes="(max-width: 720px) 45vw, 240px" fill={false} decorative class={`fz-food-photo ${cls ?? ''}`} />
+) : (
+<svg class={cls} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+  <circle cx="60" cy="60" r="57" fill={plate} />
+  <circle cx="60" cy="60" r="51" fill="none" stroke={ink} stroke-opacity="0.12" stroke-width="1.2" stroke-dasharray="2 4" />
+  <g stroke-linejoin="round" stroke-linecap="round">
+    {isManousheh && (
+      <g>
+        <ellipse cx="60" cy="98" rx="38" ry="5" fill={ink} opacity="0.12" />
+        <circle cx="60" cy="62" r="44" fill={crust} stroke={ink} stroke-width="2.2" />
+        {charSpots.map(([x, y], i) => (
+          <ellipse cx={x} cy={y} rx={i % 2 ? 3.2 : 2.2} ry="1.6" fill={crustDk} transform={`rotate(${i * 40} ${x} ${y})`} />
+        ))}
+        {kind === 'man-half' ? (
+          <g>
+            <path d="M60 27 A35 35 0 0 0 60 97 Z" fill={zaatar} />
+            <path d="M60 27 A35 35 0 0 1 60 97 Z" fill={cheese} />
+          </g>
+        ) : (
+          <circle cx="60" cy="62" r="35" fill={topping} />
+        )}
+        {(kind === 'man-cheese' || kind === 'man-half') &&
+          blisters
+            .filter((b) => kind === 'man-cheese' || b.x > 63)
+            .map((b) => <ellipse cx={b.x} cy={b.y} rx="4.2" ry="2.6" fill={crust} opacity="0.75" transform={`rotate(${b.rot} ${b.x} ${b.y})`} />)}
+        {(kind === 'man-zaatar' || kind === 'man-half') &&
+          greenDots
+            .filter((d) => kind === 'man-zaatar' || d.x < 57)
+            .map((d) => <circle cx={d.x} cy={d.y} r="1.4" fill={zaatarDk} />)}
+        {kind === 'man-muhammara' &&
+          walnuts.map((w) => (
+            <path d={`M${w.x - 3} ${w.y} l2 -3 l4 1 l0 4 l-4 1z`} fill={dough} transform={`rotate(${w.rot} ${w.x} ${w.y})`} />
+          ))}
+        {kind !== 'man-cheese' &&
+          sesameDots
+            .filter((d) => kind !== 'man-half' || d.x < 57)
+            .map((d) => <ellipse cx={d.x} cy={d.y} rx="1.6" ry="0.9" fill={kind === 'man-muhammara' ? cream : sesame} transform={`rotate(${d.rot} ${d.x} ${d.y})`} />)}
+        <path d="M38 50 q8 -12 22 -14" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="3" />
+      </g>
+    )}
+
+    {kind === 'kaak' && (
+      <g>
+        <ellipse cx="60" cy="96" rx="40" ry="5" fill={ink} opacity="0.12" />
+        <ellipse cx="60" cy="62" rx="47" ry="32" fill={crust} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="60" cy="62" rx="26" ry="13" fill={plate} stroke={ink} stroke-width="2.2" />
+        {kaakSeeds.map((s) => (
+          <ellipse cx={s.x} cy={s.y} rx="2" ry="1" fill={cream} transform={`rotate(${s.rot} ${s.x} ${s.y})`} />
+        ))}
+        <path d="M26 50 q14 -14 34 -15" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="3" />
+        <path d="M88 86 l8 -10 l8 10 z" fill={zaatar} stroke={ink} stroke-width="1.8" />
+      </g>
+    )}
+
+    {kind === 'kaak-egg' && (
+      <g>
+        <ellipse cx="60" cy="98" rx="42" ry="5" fill={ink} opacity="0.12" />
+        <ellipse cx="48" cy="56" rx="37" ry="25" fill={crust} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="48" cy="56" rx="19" ry="9" fill={plate} stroke={ink} stroke-width="2.2" />
+        {kaakEggSeeds.map((s) => (
+          <ellipse cx={s.x} cy={s.y} rx="1.8" ry="0.9" fill={cream} transform={`rotate(${s.rot} ${s.x} ${s.y})`} />
+        ))}
+        <path d="M70 80 c6 -12 26 -12 30 0 c3 10 -6 16 -15 16 c-10 0 -18 -6 -15 -16 z" fill={cheese} stroke={ink} stroke-width="2.2" />
+        <circle cx="85" cy="85" r="6.5" fill={sesame} stroke={ink} stroke-width="1.8" />
+        <path d="M30 86 a12 12 0 0 1 24 0 z" fill={ember} stroke={ink} stroke-width="1.8" />
+        <path d="M36 85 l4 -5 M44 85 l2 -6 M50 85 l-1 -5" stroke={cream} stroke-width="1.4" />
+      </g>
+    )}
+
+    {kind === 'taboon' && (
+      <g>
+        <ellipse cx="60" cy="98" rx="42" ry="5" fill={ink} opacity="0.12" />
+        <path d="M16 62 c0 -24 20 -40 46 -40 s42 16 42 38 s-20 36 -44 36 s-44 -10 -44 -34 z" fill={dough} stroke={ink} stroke-width="2.2" />
+        {taboonDimples.map((d, i) => (
+          <ellipse cx={d.x} cy={d.y} rx={i % 4 === 0 ? 4 : 2.4} ry={i % 4 === 0 ? 2.4 : 1.6} fill={i % 4 === 0 ? crustDk : crust} transform={`rotate(${d.rot} ${d.x} ${d.y})`} />
+        ))}
+        <path d="M28 46 q10 -14 28 -16" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="3" />
+      </g>
+    )}
+
+    {kind === 'fatayer' && (
+      <g>
+        <ellipse cx="60" cy="98" rx="40" ry="5" fill={ink} opacity="0.12" />
+        <g transform="rotate(-18 40 56)">
+          <path d="M40 26 L64 70 L16 70 Z" fill={crust} stroke={ink} stroke-width="2.2" />
+          <path d="M40 56 L40 26 M40 56 L64 70 M40 56 L16 70" stroke={crustDk} stroke-width="1.8" fill="none" />
+        </g>
+        <path d="M66 34 L98 92 L34 92 Z" fill={dough} stroke={ink} stroke-width="2.2" />
+        <path d="M66 72 L66 34 M66 72 L98 92 M66 72 L34 92" stroke={crustDk} stroke-width="1.8" fill="none" />
+        <circle cx="66" cy="72" r="4.5" fill={zaatar} stroke={ink} stroke-width="1.6" />
+        <circle cx="64" cy="70" r="1.2" fill={brick} />
+      </g>
+    )}
+
+    {kind === 'croissant' && (
+      <g>
+        <ellipse cx="60" cy="96" rx="44" ry="5" fill={ink} opacity="0.12" />
+        <ellipse cx="22" cy="76" rx="9" ry="13" transform="rotate(-50 22 76)" fill={crustDk} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="98" cy="76" rx="9" ry="13" transform="rotate(50 98 76)" fill={crustDk} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="37" cy="60" rx="13" ry="17" transform="rotate(-30 37 60)" fill={crust} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="83" cy="60" rx="13" ry="17" transform="rotate(30 83 60)" fill={crust} stroke={ink} stroke-width="2.2" />
+        <ellipse cx="60" cy="54" rx="17" ry="21" fill={dough} stroke={ink} stroke-width="2.2" />
+        <path d="M50 44 q10 -6 20 0 M48 56 q12 -6 24 0" fill="none" stroke={crustDk} stroke-width="1.6" />
+        <circle cx="56" cy="62" r="1.4" fill={zaatar} />
+        <circle cx="64" cy="66" r="1.4" fill={zaatar} />
+        <circle cx="61" cy="40" r="1.2" fill={zaatar} />
+        <circle cx="40" cy="58" r="1.2" fill={zaatar} />
+        <circle cx="82" cy="62" r="1.2" fill={zaatar} />
+      </g>
+    )}
+
+    {kind === 'sambousek' && (
+      <g>
+        <ellipse cx="60" cy="92" rx="44" ry="5" fill={ink} opacity="0.12" />
+        {Array.from({ length: 15 }, (_, i) => {
+          const [x, y] = pt(60, 80, 44, 180 + (i * 180) / 14).split(' ').map(Number);
+          return <circle cx={x} cy={y} r="4.5" fill={crust} stroke={ink} stroke-width="1.6" />;
+        })}
+        <path d="M16 80 A44 44 0 0 1 104 80 Z" fill={dough} stroke={ink} stroke-width="2.2" />
+        {nigella.filter((n) => n.y < 76).map((n) => (
+          <ellipse cx={n.x} cy={n.y + 6} rx="1.4" ry="0.8" fill={ink} transform={`rotate(${n.rot} ${n.x} ${n.y + 6})`} />
+        ))}
+        <path d="M30 60 q12 -18 30 -20" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="3" />
+      </g>
+    )}
+
+    {kind === 'maamoul' && (
+      <g>
+        <ellipse cx="60" cy="104" rx="42" ry="4" fill={ink} opacity="0.12" />
+        {maamoulDomes.map((d) => (
+          <g>
+            <path d={`M${d.x - d.r} ${d.y} C${d.x - d.r} ${d.y - d.r * 1.3} ${d.x + d.r} ${d.y - d.r * 1.3} ${d.x + d.r} ${d.y} Z`} fill={dough} stroke={ink} stroke-width="2.2" />
+            <path d={`M${d.x} ${d.y - 2} V${d.y - d.r * 0.85} M${d.x - d.r * 0.5} ${d.y - 2} Q${d.x - d.r * 0.5} ${d.y - d.r * 0.6} ${d.x - d.r * 0.2} ${d.y - d.r * 0.85} M${d.x + d.r * 0.5} ${d.y - 2} Q${d.x + d.r * 0.5} ${d.y - d.r * 0.6} ${d.x + d.r * 0.2} ${d.y - d.r * 0.85}`} fill="none" stroke={crustDk} stroke-width="1.6" />
+            <circle cx={d.x - d.r * 0.3} cy={d.y - d.r * 0.3} r="1.1" fill="#fff" />
+            <circle cx={d.x + d.r * 0.35} cy={d.y - d.r * 0.5} r="1.1" fill="#fff" />
+          </g>
+        ))}
+      </g>
+    )}
+
+    {kind === 'knafeh' && (
+      <g>
+        <ellipse cx="58" cy="100" rx="42" ry="5" fill={ink} opacity="0.12" />
+        <path d={trayPath} fill={ember} stroke={ink} stroke-width="2.2" />
+        {shreds.map((s) => (
+          <path d={`M${s.x - 2.5} ${s.y} h5`} stroke={brick} stroke-width="1.4" transform={`rotate(${s.rot} ${s.x} ${s.y})`} />
+        ))}
+        {pistachio.map((p) => (
+          <circle cx={p.x} cy={p.y} r="1.6" fill={leaf} />
+        ))}
+        <path d={slicePath} fill={ember} stroke={ink} stroke-width="2.2" />
+        <path d={`M${pt(kc.x, kc.y, 30, -10)} q6 4 10 0 q4 -4 9 0`} fill="none" stroke={cheese} stroke-width="2.6" />
+        <circle cx="92" cy="58" r="1.6" fill={leaf} />
+        <circle cx="86" cy="66" r="1.6" fill={leaf} />
+      </g>
+    )}
+
+    {kind === 'baklava' && (
+      <g>
+        <ellipse cx="60" cy="98" rx="42" ry="5" fill={ink} opacity="0.12" />
+        {rhombi.map((r) => (
+          <g>
+            <path d={`M${r.x} ${r.y - 17} L${r.x + 14} ${r.y} L${r.x} ${r.y + 17} L${r.x - 14} ${r.y} Z`} fill={sesame} stroke={ink} stroke-width="2.2" />
+            <path d={`M${r.x} ${r.y - 9} L${r.x + 7.5} ${r.y} L${r.x} ${r.y + 9} L${r.x - 7.5} ${r.y} Z`} fill={crust} />
+            <circle cx={r.x} cy={r.y} r="2.6" fill={leaf} stroke={ink} stroke-width="1.2" />
+          </g>
+        ))}
+      </g>
+    )}
+
+    {kind === 'tea' && (
+      <g>
+        <ellipse cx="60" cy="96" rx="34" ry="7" fill={cream} stroke={ink} stroke-width="2.2" />
+        <path d="M46 44 L74 44 L70 90 L50 90 Z" fill={brick} />
+        <path d="M42 30 L78 30 L72 92 L48 92 Z" fill="#fff" fill-opacity="0.25" stroke={ink} stroke-width="2.2" />
+        <path d="M46 44 h28" stroke={ink} stroke-width="1.6" />
+        <ellipse cx="60" cy="47" rx="8" ry="3.2" fill={leaf} stroke={ink} stroke-width="1.4" transform="rotate(-20 60 47)" />
+        <path d="M52 22 q-4 -6 0 -12 M64 22 q-4 -6 0 -12" fill="none" stroke={ink} stroke-opacity="0.35" stroke-width="2" />
+        <path d="M50 36 v40" stroke="#fff" stroke-opacity="0.5" stroke-width="2.5" />
+      </g>
+    )}
+
+    {kind === 'coffee' && (
+      <g>
+        <ellipse cx="60" cy="88" rx="40" ry="9" fill={cream} stroke={ink} stroke-width="2.2" />
+        <path d="M84 56 a9 9 0 0 1 0 18" fill="none" stroke={ink} stroke-width="3.4" />
+        <path d="M34 50 h52 v12 a26 26 0 0 1 -52 0 z" fill={cream} stroke={ink} stroke-width="2.2" />
+        <path d="M35 62 h50" stroke={brick} stroke-width="4" />
+        <path d="M40 70 h40" stroke={zaatar} stroke-width="2" stroke-dasharray="3 3" />
+        <ellipse cx="60" cy="50" rx="26" ry="5.5" fill="#3b2414" stroke={ink} stroke-width="2.2" />
+        <ellipse cx="96" cy="94" rx="5" ry="2.6" fill={leaf} stroke={ink} stroke-width="1.4" transform="rotate(-25 96 94)" />
+        <path d="M52 40 q-4 -6 0 -12 M66 40 q-4 -6 0 -12" fill="none" stroke={ink} stroke-opacity="0.35" stroke-width="2" />
+      </g>
+    )}
+
+    {kind === 'lemonade' && (
+      <g>
+        <ellipse cx="60" cy="102" rx="26" ry="4" fill={ink} opacity="0.12" />
+        <path d="M76 12 L66 52" stroke={brick} stroke-width="4" />
+        <path d="M43 36 L77 36 L73 100 L47 100 Z" fill="#b7c26a" />
+        <path d="M40 22 L80 22 L74 100 L46 100 Z" fill="#fff" fill-opacity="0.22" stroke={ink} stroke-width="2.2" />
+        <path d="M43 36 h34" stroke={ink} stroke-width="1.6" />
+        <circle cx="40" cy="26" r="12" fill={sesame} stroke={ink} stroke-width="2" />
+        <circle cx="40" cy="26" r="8" fill="#f2cf6b" />
+        <path d="M40 18 v16 M32 26 h16 M34.5 20.5 l11 11 M45.5 20.5 l-11 11" stroke={sesame} stroke-width="1.2" />
+        <ellipse cx="64" cy="32" rx="8" ry="4" fill={leaf} stroke={ink} stroke-width="1.4" transform="rotate(-35 64 32)" />
+        <ellipse cx="56" cy="34" rx="6" ry="3" fill={zaatar} stroke={ink} stroke-width="1.4" transform="rotate(25 56 34)" />
+        <circle cx="55" cy="60" r="2" fill="#fff" fill-opacity="0.7" />
+        <circle cx="64" cy="76" r="1.6" fill="#fff" fill-opacity="0.7" />
+        <circle cx="58" cy="88" r="1.3" fill="#fff" fill-opacity="0.7" />
+      </g>
+    )}
+  </g>
+</svg>
+)}
