@@ -8,4 +8,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/share', en: 'Share your basket', ar: 'شارك سلتك' },
   { hash: '#/standing', en: 'Standing order', ar: 'الطلب الثابت' },
   { hash: '#/year', en: 'Your bread year', ar: 'سنة خبزك' },
+  { hash: '#/sessions', en: 'Baking sessions', ar: 'جلسات الخَبز' },
 ];
