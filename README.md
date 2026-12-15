@@ -2,6 +2,8 @@
 
 Manakeesh from a 1987 wood oven, ordered ahead and picked up hot.
 
+**Live demo:** [English](https://naderdweik.github.io/furn-zaatar/) · [العربية](https://naderdweik.github.io/furn-zaatar/ar/)
+
 > **Concept project.** Furn Zaatar is a fictional business, not a real client. This site was designed and built as a portfolio piece by Nibnee.
 
 ![Furn Zaatar, English version](screenshots/en.webp)
