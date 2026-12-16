@@ -1,0 +1,283 @@
+---
+import { BAKE_PLAN, hm, type Schedule } from './logic';
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+  /** Menu names by item id, from the site content */
+  names: Record<string, string>;
+  /** Opening hours per weekday, as in the site schedule */
+  schedule: Schedule;
+}
+const { lang, names, schedule } = Astro.props;
+const c = strings[lang];
+
+const C = 130;
+const polar = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(C + r * Math.cos(a)).toFixed(1)} ${(C + r * Math.sin(a)).toFixed(1)}`;
+};
+// One wedge per hour, 15 degrees each, starting at the top (midnight).
+const wedge = (h: number) => {
+  const a0 = h * 15 - 90 + 1.2;
+  const a1 = h * 15 - 90 + 15 - 1.2;
+  return `M${polar(116, a0)} A116 116 0 0 1 ${polar(116, a1)} L${polar(84, a1)} A84 84 0 0 0 ${polar(84, a0)} Z`;
+};
+const hours = Array.from({ length: 24 }, (_, h) => h);
+const label = (h: number) => ({ h, at: polar(62, h * 15 - 90), text: String(h).padStart(2, '0') });
+const marks = [0, 6, 12, 18].map(label);
+const itemNames = (ids: readonly string[]) => ids.map((id) => names[id] ?? id).join(c.listSep);
+---
+<section class="bc fz-section" aria-labelledby="bc-title" data-bc data-schedule={JSON.stringify(schedule)} data-names={JSON.stringify(names)} data-copy={JSON.stringify(c)}>
+  <div class="fz-wrap bc__in">
+    <div class="bc__intro" data-reveal>
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="fz-h2" id="bc-title">{c.title}</h2>
+      <p class="fz-lede">{c.lede}</p>
+    </div>
+
+    <div class="bc__grid">
+      <div class="bc__dial" data-reveal>
+        <svg viewBox="0 0 260 260" aria-hidden="true" focusable="false">
+          {hours.map((h) => (
+            <path class="bc__seg" d={wedge(h)} data-hour={h} data-open="no" data-plan={BAKE_PLAN.some((b) => b.hour === h) ? 'yes' : 'no'} />
+          ))}
+          {marks.map((m) => (
+            <text class="bc__mark" x={m.at.split(' ')[0]} y={m.at.split(' ')[1]} text-anchor="middle" dominant-baseline="central">{m.text}</text>
+          ))}
+          <line class="bc__hand" data-hand x1={C} y1={C} x2={C} y2={C - 92} transform={`rotate(0 ${C} ${C})`} />
+          <circle class="bc__pin" cx={C} cy={C} r="6" />
+        </svg>
+        <p class="bc__clock"><span data-clock>--:--</span></p>
+      </div>
+
+      <div class="bc__side">
+        <article class="bc__now" data-reveal>
+          <p class="fz-kicker">{c.now}</p>
+          <p class="bc__items" data-now aria-live="polite"></p>
+          <p class="bc__next" data-next></p>
+        </article>
+
+        <div data-reveal>
+          <h3 class="bc__h">{c.planTitle}</h3>
+          <ol class="bc__list">
+            {BAKE_PLAN.map((b) => (
+              <li data-hour={b.hour} data-state="">
+                <time>{hm(b.hour * 60)}</time>
+                <span class="bc__row-items">{itemNames(b.items)}</span>
+                <em data-state-label></em>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bc__in {
+    display: grid;
+    gap: 28px;
+  }
+  .bc__grid {
+    display: grid;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .bc__grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+  .bc__dial {
+    width: min(100%, 340px);
+    justify-self: center;
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+  }
+  .bc__dial svg {
+    width: 100%;
+    height: auto;
+  }
+  .bc__seg {
+    fill: #ece0c6;
+    transition: fill 0.4s ease;
+  }
+  .bc__seg[data-open='yes'] {
+    fill: #efd9a4;
+  }
+  .bc__seg[data-plan='yes'] {
+    fill: #d9a441;
+  }
+  .bc__seg[data-plan='yes'][data-open='no'] {
+    fill: #e6d3a6;
+  }
+  .bc__seg[data-now='yes'] {
+    fill: var(--fz-brick);
+  }
+  .bc__mark {
+    font-family: var(--fz-sans);
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--fz-ink2);
+    font-variant-numeric: lining-nums;
+  }
+  .bc__hand {
+    stroke: var(--fz-ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: transform 0.6s var(--fz-ease);
+  }
+  .bc__pin {
+    fill: var(--fz-ink);
+  }
+  .bc__clock {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: 1.6rem;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .bc__side {
+    display: grid;
+    gap: 24px;
+    min-width: 0;
+  }
+  .bc__now {
+    display: grid;
+    gap: 8px;
+    padding: 20px 22px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 22px;
+    background: var(--fz-paper);
+  }
+  .bc__items {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+    line-height: 1.25;
+  }
+  .bc__next {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .bc__h {
+    margin: 0 0 10px;
+    font-family: var(--fz-display);
+    font-size: 1.3rem;
+  }
+  .bc__list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--fz-line);
+  }
+  .bc__list li {
+    display: grid;
+    grid-template-columns: 4.2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--fz-line);
+  }
+  .bc__list time {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .bc__list em {
+    font-style: normal;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--fz-ink2);
+  }
+  .bc__list li[data-state='now'] em {
+    color: var(--fz-brick);
+  }
+  .bc__list li[data-state='now'] {
+    font-weight: 700;
+  }
+  .bc__list li[data-state='done'] {
+    color: var(--fz-ink2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bc__seg,
+    .bc__hand {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { ammanClock, currentBatch, firstBatch, hm, nextBatch, openAt, type Schedule } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-bc]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let copy: Copy;
+    let schedule: Schedule;
+    let names: Record<string, string>;
+    try {
+      copy = JSON.parse(el.dataset.copy ?? '') as Copy;
+      schedule = JSON.parse(el.dataset.schedule ?? '') as Schedule;
+      names = JSON.parse(el.dataset.names ?? '') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const clockEl = el.querySelector<HTMLElement>('[data-clock]');
+    const hand = el.querySelector<SVGLineElement>('[data-hand]');
+    const nowEl = el.querySelector<HTMLElement>('[data-now]');
+    const nextEl = el.querySelector<HTMLElement>('[data-next]');
+    const segs = Array.from(el.querySelectorAll<SVGPathElement>('[data-hour]'));
+    const rows = Array.from(el.querySelectorAll<HTMLLIElement>('li[data-hour]'));
+    if (!clockEl || !hand || !nowEl || !nextEl) return;
+
+    const namesOf = (ids: readonly string[]) => ids.map((id) => names[id] ?? id).join(copy.listSep);
+
+    function tick() {
+      const { day, minute } = ammanClock(new Date());
+      const isOpen = (m: number) => openAt(schedule, day, m);
+      const open = isOpen(minute);
+      const hour = Math.floor(minute / 60);
+      const now = currentBatch(minute, isOpen);
+      const next = nextBatch(minute, isOpen);
+
+      clockEl!.textContent = hm(minute);
+      hand!.setAttribute('transform', `rotate(${((minute / 1440) * 360).toFixed(2)} 130 130)`);
+
+      segs.forEach((s) => {
+        const h = Number(s.dataset.hour);
+        s.dataset.open = isOpen(h * 60 + 30) ? 'yes' : 'no';
+        s.dataset.now = h === hour ? 'yes' : 'no';
+      });
+
+      rows.forEach((li) => {
+        const h = Number(li.dataset.hour);
+        const state = h === hour && open ? 'now' : h <= hour ? 'done' : next && h === next.hour ? 'upcoming' : '';
+        li.dataset.state = state;
+        const label = li.querySelector<HTMLElement>('[data-state-label]');
+        if (label) label.textContent = state === 'now' ? copy.nowMark : state === 'done' ? copy.done : state === 'upcoming' ? copy.upcoming : '';
+      });
+
+      nowEl!.textContent = now.length ? namesOf(now) : open ? copy.nowNone : copy.closed;
+
+      let line = '';
+      if (next) {
+        line = copy.next.replace('{time}', hm(next.hour * 60)).replace('{items}', namesOf(next.items));
+      } else {
+        const first = firstBatch();
+        line = copy.lastToday + (first ? ` ${copy.tomorrow.replace('{time}', hm(first.hour * 60))}` : '');
+      }
+      nextEl!.textContent = line;
+    }
+
+    tick();
+    window.setInterval(tick, 30_000);
+  }
+</script>
