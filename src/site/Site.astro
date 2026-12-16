@@ -7,6 +7,7 @@ import MapArt from './MapArt.astro';
 import Logo from './Logo.astro';
 import Photo from '../Photo.astro';
 import BuildManousheh from '../features/build-manousheh/BuildManousheh.astro';
+import BreadClock from '../features/bread-clock/BreadClock.astro';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
 
@@ -241,7 +242,9 @@ const pinIco =
         </div>
       </section>
 
-      <section class="fz-section fz-duo" aria-label={`${t.home.hoursKicker} · ${t.home.visitKicker}`}>
+      <BreadClock lang={lang} names={Object.fromEntries(menuItems.map((i) => [i.id, t.menu.items[i.id as ItemId].name]))} schedule={schedule} />
+
+    <section class="fz-section fz-duo" aria-label={`${t.home.hoursKicker} · ${t.home.visitKicker}`}>
         <div class="fz-wrap fz-duo__grid">
           <article class="fz-duo__card fz-duo__card--hours" data-reveal>
             <p class="fz-kicker">{t.home.hoursKicker}</p>
