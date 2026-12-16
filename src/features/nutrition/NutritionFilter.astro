@@ -1,0 +1,168 @@
+---
+import { ALLERGENS, LIGHT_KCAL } from './logic';
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const c = strings[lang];
+const lightLabel = c.light;
+---
+<section class="nt" aria-labelledby="nt-title" data-nt data-light-kcal={LIGHT_KCAL} data-copy={JSON.stringify({ showing: c.showing, empty: c.empty })}>
+  <div class="fz-wrap nt__in">
+    <div class="nt__head">
+      <p class="fz-kicker" id="nt-title">{c.filterKicker}</p>
+      <p class="nt__count" data-nt-count aria-live="polite"></p>
+    </div>
+
+    <div class="nt__chips" role="group" aria-labelledby="nt-title">
+      {ALLERGENS.map((a) => (
+        <button type="button" class="nt__chip" aria-pressed="false" data-nt-exclude={a}>
+          {c.without.replace('{name}', c.allergen[a].toLowerCase())}
+        </button>
+      ))}
+      <button type="button" class="nt__chip" aria-pressed="false" data-nt-light>{lightLabel}</button>
+    </div>
+
+    <p class="nt__empty" data-nt-empty hidden>
+      {c.empty} <button type="button" class="nt__clear" data-nt-clear>{c.clear}</button>
+    </p>
+    <p class="fz-small nt__disclaimer">{c.disclaimer}</p>
+  </div>
+</section>
+
+<style>
+  .nt {
+    padding-block: 18px 6px;
+  }
+  .nt__in {
+    display: grid;
+    gap: 12px;
+  }
+  .nt__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+  .nt__head .fz-kicker {
+    margin: 0;
+  }
+  .nt__count {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--fz-ink2);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .nt__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nt__chip {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-weight: 700;
+    font-size: 0.92rem;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .nt__chip[aria-pressed='true'] {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .nt__chip:hover {
+    background: var(--fz-line);
+  }
+  .nt__chip[aria-pressed='true']:hover {
+    background: var(--fz-ink);
+  }
+  .nt__empty {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--fz-cream2);
+    border: 1.5px dashed var(--fz-ink);
+  }
+  .nt__clear {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--fz-brick);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .nt__disclaimer {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+</style>
+
+<script>
+  import { passes, type Allergen, type Filters } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-nt]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let copy: { showing: string; empty: string };
+    try {
+      copy = JSON.parse(el.dataset.copy ?? '') as { showing: string; empty: string };
+    } catch {
+      return;
+    }
+    const menu = document.querySelector<HTMLElement>('.fz-menu');
+    if (!menu) return;
+    const cards = Array.from(menu.querySelectorAll<HTMLElement>('[data-item]'));
+    const sections = Array.from(menu.querySelectorAll<HTMLElement>('[data-cat]'));
+    const countEl = el.querySelector<HTMLElement>('[data-nt-count]');
+    const emptyEl = el.querySelector<HTMLElement>('[data-nt-empty]');
+    const exclude = el.querySelectorAll<HTMLButtonElement>('[data-nt-exclude]');
+    const light = el.querySelector<HTMLButtonElement>('[data-nt-light]');
+    const clear = el.querySelector<HTMLButtonElement>('[data-nt-clear]');
+    const state: Filters = { exclude: [], light: false };
+
+    function render() {
+      let shown = 0;
+      cards.forEach((card) => {
+        const ok = passes(card.dataset.item ?? '', state);
+        card.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      sections.forEach((sec) => {
+        sec.hidden = !sec.querySelector('[data-item]:not([hidden])');
+      });
+      if (countEl) countEl.textContent = copy.showing.replace('{shown}', String(shown)).replace('{total}', String(cards.length));
+      if (emptyEl) emptyEl.hidden = shown > 0;
+      exclude.forEach((b) => b.setAttribute('aria-pressed', String(state.exclude.includes(b.dataset.ntExclude as Allergen))));
+      light?.setAttribute('aria-pressed', String(state.light));
+    }
+
+    exclude.forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.ntExclude as Allergen;
+        state.exclude = state.exclude.includes(id) ? state.exclude.filter((x) => x !== id) : [...state.exclude, id];
+        render();
+      }),
+    );
+    light?.addEventListener('click', () => {
+      state.light = !state.light;
+      render();
+    });
+    clear?.addEventListener('click', () => {
+      state.exclude = [];
+      state.light = false;
+      render();
+    });
+    render();
+  }
+</script>

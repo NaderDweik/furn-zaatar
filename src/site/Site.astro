@@ -8,6 +8,8 @@ import Logo from './Logo.astro';
 import Photo from '../Photo.astro';
 import BuildManousheh from '../features/build-manousheh/BuildManousheh.astro';
 import BreadClock from '../features/bread-clock/BreadClock.astro';
+import NutritionFacts from '../features/nutrition/NutritionFacts.astro';
+import NutritionFilter from '../features/nutrition/NutritionFilter.astro';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
 
@@ -299,6 +301,8 @@ const pinIco =
         </div>
       </nav>
 
+      <NutritionFilter lang={lang} />
+
       <div class="fz-wrap fz-menu">
         {categories.map((c, ci) => (
           <section class="fz-cat" id={`fz-cat-${c}`} data-cat={c} aria-labelledby={`fz-cat-h-${c}`}>
@@ -321,6 +325,7 @@ const pinIco =
                       <div class="fz-card__body">
                         <h3 class="fz-card__name">{it.name}</h3>
                         <p class="fz-card__desc">{it.desc}</p>
+                        <NutritionFacts id={m.id} lang={lang} />
                         <p class="fz-inbasket" data-in-basket hidden></p>
                       </div>
                       <div class="fz-card__foot">
