@@ -10,6 +10,7 @@ import BuildManousheh from '../features/build-manousheh/BuildManousheh.astro';
 import BreadClock from '../features/bread-clock/BreadClock.astro';
 import NutritionFacts from '../features/nutrition/NutritionFacts.astro';
 import NutritionFilter from '../features/nutrition/NutritionFilter.astro';
+import NightToggle from '../features/night-oven/NightToggle.astro';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
 
@@ -563,6 +564,7 @@ const pinIco =
     </div>
     <div class="fz-wrap fz-footer__bottom">
       <p>{t.footer.legal}</p>
+      <NightToggle lang={lang} />
       <button type="button" class="fz-totop" data-top>{t.footer.backTop}<span class="fz-totop__ico" set:html={arrow} /></button>
     </div>
   </footer>
@@ -1527,7 +1529,7 @@ const pinIco =
   }
   .fz-tag:nth-child(2) {
     transform: rotate(1deg) translateY(10px);
-    background: #f3e3c3;
+    background: var(--fz-cream2);
   }
   .fz-tag:nth-child(3) {
     transform: rotate(-0.4deg);

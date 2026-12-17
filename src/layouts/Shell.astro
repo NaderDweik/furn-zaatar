@@ -23,6 +23,16 @@ const icon = `data:image/svg+xml,${encodeURIComponent(mark)}`;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href={meta.fontsUrl} />
+    <script is:inline>
+      // Night oven: set before first paint. Key and rules mirror src/features/night-oven/logic.ts.
+      (function () {
+        try {
+          var t = localStorage.getItem('furn-zaatar:theme');
+          var night = t === 'night' || (t !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (night) document.documentElement.setAttribute('data-night', '');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <slot />
