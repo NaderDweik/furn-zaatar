@@ -12,6 +12,8 @@ import NutritionFacts from '../features/nutrition/NutritionFacts.astro';
 import NutritionFilter from '../features/nutrition/NutritionFilter.astro';
 import NightToggle from '../features/night-oven/NightToggle.astro';
 import GroupOrder from '../features/group-order/GroupOrder.astro';
+import FavToggle from '../features/reorder/FavToggle.astro';
+import Reorder from '../features/reorder/Reorder.astro';
 import { strings as groupStrings } from '../features/group-order/strings';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
@@ -38,6 +40,7 @@ const specials = t.home.specials.flatMap((s) => {
 });
 
 const waDigits = t.visit.whatsapp.replace(/\D/g, '');
+const itemNames = Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name]));
 
 const clientData = {
   lang,
@@ -306,6 +309,7 @@ const pinIco =
       </nav>
 
       <NutritionFilter lang={lang} />
+      <Reorder lang={lang} names={itemNames} />
 
       <div class="fz-wrap fz-menu">
         {categories.map((c, ci) => (
@@ -334,6 +338,7 @@ const pinIco =
                       </div>
                       <div class="fz-card__foot">
                         <span class="fz-price">{money(m.price)}</span>
+                        <FavToggle id={m.id} name={it.name} lang={lang} />
                         <button class="fz-add" type="button" data-add aria-haspopup="dialog" aria-label={fill(t.menu.addAria, { name: it.name })}>
                           <span data-add-label>{t.menu.add}</span>
                         </button>
@@ -526,7 +531,7 @@ const pinIco =
           .map((m) => ({ id: m.id, name: t.menu.items[m.id as ItemId].name, priceText: money(m.price) })),
       }))}
       priced={menuItems.map((m) => ({ id: m.id, price: m.price }))}
-      names={Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name]))}
+      names={itemNames}
     />
 
     <!-- ============ 404 ============ -->
@@ -3460,6 +3465,21 @@ const pinIco =
       renderCart();
       if (from) fly(from);
     }
+    /* reorder: favourites and past baskets hand their lines over here */
+    window.addEventListener('fz:add-lines', (e) => {
+      const detail = (e as CustomEvent<{ lines?: unknown; toast?: string }>).detail;
+      const raw: unknown[] = Array.isArray(detail?.lines) ? detail.lines : [];
+      let added = 0;
+      for (const r of raw as Partial<Line>[]) {
+        if (!r || typeof r.id !== 'string' || !items.has(r.id)) continue;
+        const l = sanitise(r.id, r);
+        if (!l) continue;
+        add({ id: l.id, size: l.size, extras: l.extras }, l.qty);
+        added += 1;
+      }
+      if (added && detail?.toast) toast(detail.toast);
+    });
+
     function setQty(key: string, q: number, focusSel: string | null) {
       if (!cart[key]) return;
       if (q <= 0) delete cart[key];
@@ -3920,6 +3940,8 @@ const pinIco =
       } catch {
         /* storage unavailable: the status page will simply be empty */
       }
+      const placed = lineList().map(([, l]) => ({ id: l.id, size: l.size, extras: [...l.extras], qty: l.qty }));
+      window.dispatchEvent(new CustomEvent('fz:order-placed', { detail: placed }));
       for (const k of Object.keys(cart)) delete cart[k];
       save();
       orderForm.reset();
