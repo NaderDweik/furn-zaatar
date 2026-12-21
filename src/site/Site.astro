@@ -15,6 +15,8 @@ import GroupOrder from '../features/group-order/GroupOrder.astro';
 import FavToggle from '../features/reorder/FavToggle.astro';
 import Reorder from '../features/reorder/Reorder.astro';
 import SurpriseMe from '../features/surprise-me/SurpriseMe.astro';
+import FeastPlanner from '../features/feast-planner/FeastPlanner.astro';
+import { en as fpEn, ar as fpAr } from '../features/feast-planner/strings';
 import { en as spEn, ar as spAr } from '../features/surprise-me/strings';
 import { strings as groupStrings } from '../features/group-order/strings';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
@@ -289,6 +291,7 @@ const pinIco =
             <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{t.menu.title}</h1>
             <p class="fz-lede" data-reveal>{t.menu.lede}</p>
             <p class="fz-body" data-reveal><a class="fz-link" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
+            <p class="fz-body" data-reveal><a class="fz-link" href="#/feast">{isAr ? fpAr.link : fpEn.link}<span set:html={arrow} /></a></p>
           </div>
           <div class="fz-pagehead__plates" aria-hidden="true" data-reveal>
             <Food kind="man-zaatar" plate="#e9dcae" lang={lang} />
@@ -537,6 +540,22 @@ const pinIco =
       names={itemNames}
     />
 
+    <!-- ============ PARTY TRAYS ============ -->
+    <FeastPlanner
+      lang={lang}
+      currency={t.menu.currency}
+      groups={categories.map((cat) => ({
+        cat,
+        name: t.menu.cats[cat],
+        items: menuItems
+          .filter((m) => m.cat === cat)
+          .map((m) => ({ id: m.id, name: t.menu.items[m.id as ItemId].name, priceText: money(m.price) })),
+      }))}
+      priced={menuItems.map((m) => ({ id: m.id, price: m.price }))}
+      names={itemNames}
+      sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))}
+    />
+
     <!-- ============ 404 ============ -->
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
@@ -569,6 +588,7 @@ const pinIco =
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/surprise">{isAr ? spAr.footerLink : spEn.footerLink}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/feast">{isAr ? fpAr.footerLink : fpEn.footerLink}<span set:html={arrow} /></a></p>
       </div>
       <div>
         <h2 class="fz-footer__h">{t.footer.hoursTitle}</h2>
