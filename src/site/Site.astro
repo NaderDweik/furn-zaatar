@@ -1,5 +1,5 @@
 ---
-import { content, menuItems, categories, schedule, optionRules, delivery, type ItemId } from './content';
+import { content, menuItems, categories, schedule, optionRules, delivery, type CategoryId, type ItemId } from './content';
 import Food from './Food.astro';
 import Oven from './Oven.astro';
 import StepArt from './StepArt.astro';
@@ -14,6 +14,8 @@ import NightToggle from '../features/night-oven/NightToggle.astro';
 import GroupOrder from '../features/group-order/GroupOrder.astro';
 import FavToggle from '../features/reorder/FavToggle.astro';
 import Reorder from '../features/reorder/Reorder.astro';
+import SurpriseMe from '../features/surprise-me/SurpriseMe.astro';
+import { en as spEn, ar as spAr } from '../features/surprise-me/strings';
 import { strings as groupStrings } from '../features/group-order/strings';
 import { en as bmEn, ar as bmAr } from '../features/build-manousheh/strings';
 import { photosFor } from '../photo';
@@ -310,6 +312,7 @@ const pinIco =
 
       <NutritionFilter lang={lang} />
       <Reorder lang={lang} names={itemNames} />
+      <SurpriseMe lang={lang} currency={t.menu.currency} priced={menuItems.map((m) => ({ id: m.id, cat: m.cat as string, price: m.price }))} names={itemNames} sizes={Object.fromEntries(menuItems.map((m) => [m.id, optionRules[m.cat as CategoryId]?.sizes[0]?.id ?? '']))} />
 
       <div class="fz-wrap fz-menu">
         {categories.map((c, ci) => (
@@ -565,6 +568,7 @@ const pinIco =
         <a class="fz-btn fz-btn--cream" href="#/menu">{t.footer.orderCta}<span set:html={arrow} /></a>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/surprise">{isAr ? spAr.footerLink : spEn.footerLink}<span set:html={arrow} /></a></p>
       </div>
       <div>
         <h2 class="fz-footer__h">{t.footer.hoursTitle}</h2>
@@ -4134,7 +4138,12 @@ const pinIco =
       root.dataset.current = key;
       current = key;
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      if (!initial) view.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      /* a second part of the hash (#/menu/surprise) scrolls to that section and focuses its heading */
+      const sub = h.replace(/^#\/?/, '').split(/[/?]/)[1];
+      const target = sub ? document.getElementById(sub) : null;
+      if (target) target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+      const focusEl = target?.querySelector<HTMLElement>('[tabindex="-1"]') ?? view.querySelector<HTMLElement>('h1');
+      if (!initial) focusEl?.focus({ preventScroll: true });
       renderCart();
       if (key === 'order') renderOrder();
       if (key === 'menu') spy();
