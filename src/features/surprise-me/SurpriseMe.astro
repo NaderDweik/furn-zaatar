@@ -1,0 +1,364 @@
+---
+import { strings } from './strings';
+import { MOODS } from './logic';
+
+interface Props {
+  lang: 'en' | 'ar';
+  currency: string;
+  /** Menu items with category and price in JOD, for the spread maths */
+  priced: { id: string; cat: string; price: number }[];
+  /** Item names by id, for the result list */
+  names: Record<string, string>;
+  /** The size a basket line gets when none is chosen, by item id ('' when the item has no sizes) */
+  sizes: Record<string, string>;
+}
+const { lang, currency, priced, names, sizes } = Astro.props;
+const c = strings[lang];
+---
+<section class="sp" id="surprise" aria-labelledby="sp-title" data-sp data-copy={JSON.stringify(c)} data-currency={currency} data-priced={JSON.stringify(priced)} data-names={JSON.stringify(names)} data-sizes={JSON.stringify(sizes)}>
+  <div class="fz-wrap sp__in">
+    <div class="sp__head">
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="sp__title" id="sp-title" tabindex="-1">{c.title}</h2>
+      <p class="fz-lede">{c.lede}</p>
+    </div>
+
+    <div class="sp__cols">
+      <form class="sp__form" data-sp-form novalidate>
+        <fieldset class="sp__moods">
+          <legend>{c.moodLegend}</legend>
+          {MOODS.map((m, i) => (
+            <label class="sp__mood">
+              <input type="radio" name="sp-mood" value={m} checked={i === 0} />
+              <span>{c.moods[m]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div class="sp__fields">
+          <div class="fz-field">
+            <label for="sp-budget">{c.budgetLabel}</label>
+            <input id="sp-budget" name="budget" type="text" inputmode="decimal" autocomplete="off" value="6" aria-describedby="sp-budget-h" data-sp-budget />
+            <span class="sp__hint" id="sp-budget-h">{c.budgetHint}</span>
+          </div>
+          <div class="fz-field">
+            <label for="sp-people">{c.peopleLabel}</label>
+            <input id="sp-people" name="people" type="text" inputmode="numeric" autocomplete="off" value="2" aria-describedby="sp-people-h" data-sp-people />
+            <span class="sp__hint" id="sp-people-h">{c.peopleHint}</span>
+          </div>
+        </div>
+        <button class="fz-btn fz-btn--primary sp__go" type="submit">{c.spin}</button>
+        <p class="sp__err" data-sp-err aria-live="polite"></p>
+      </form>
+
+      <div class="sp__out" data-sp-out hidden>
+        <h3 class="sp__h" data-sp-result-title tabindex="-1">{c.resultTitle}</h3>
+        <ul class="sp__list" data-sp-list></ul>
+        <p class="sp__none" data-sp-none hidden></p>
+        <dl class="sp__totals" aria-live="polite">
+          <div><dt>{c.piecesLabel}</dt><dd data-sp-pieces></dd></div>
+          <div><dt>{c.total}</dt><dd data-sp-total></dd></div>
+          <div><dt>{c.left}</dt><dd data-sp-left></dd></div>
+        </dl>
+        <div class="sp__actions">
+          <button class="fz-btn fz-btn--ghost" type="button" data-sp-spin>{c.spinAgain}</button>
+          <button class="fz-btn fz-btn--primary" type="button" data-sp-add>{c.add}</button>
+        </div>
+        <p class="fz-small sp__note">{c.note}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Global, but every selector starts with .sp: the result rows are built by the script. */
+  .sp {
+    padding-block: clamp(36px, 5vw, 56px);
+    background: var(--fz-paper);
+    border-bottom: 1px solid var(--fz-line);
+    scroll-margin-top: calc(var(--fz-header) + 12px);
+  }
+  .sp__in {
+    display: grid;
+    gap: 24px;
+  }
+  .sp__head {
+    display: grid;
+    gap: 6px;
+    max-width: 60ch;
+  }
+  .sp__title {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .sp__cols {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .sp__cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  .sp__form,
+  .sp__out {
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 24px;
+    background: var(--fz-cream2);
+    min-width: 0;
+  }
+  .sp__moods {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .sp__moods legend,
+  .sp__h {
+    margin: 0 0 4px;
+    padding: 0;
+    font-family: var(--fz-display);
+    font-size: 1.2rem;
+  }
+  .sp__mood {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .sp__mood input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+  .sp__mood:has(input:checked) {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .sp__mood:has(input:focus-visible) {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  .sp__fields {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .sp__fields .fz-field label {
+    margin-bottom: 4px;
+  }
+  /* the site's field border is a fixed dark tint, which disappears in night mode */
+  .sp .fz-field input {
+    border-color: var(--fz-ink2);
+  }
+  .sp__hint,
+  .sp__note {
+    color: var(--fz-ink2);
+    font-size: 0.85rem;
+  }
+  .sp__hint {
+    margin: 0;
+  }
+  .sp__go {
+    justify-self: start;
+  }
+  .sp__err {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .sp__out[hidden],
+  .sp__none[hidden] {
+    display: none;
+  }
+  .sp__list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sp__list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 8px;
+    border-bottom: 1px dashed var(--fz-line);
+  }
+  .sp__none {
+    margin: 0;
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .sp__totals {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+  .sp__totals div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sp__totals dt {
+    color: var(--fz-ink2);
+  }
+  .sp__totals dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  .sp__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .sp__note {
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp__mood {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { loadBasket, roomByItem, firstOverRoom } from './basket';
+  import { buildSpread, parseBudget, parsePeople, MOODS, type Mood, type Priced, type Spread } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-sp]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let priced: Priced[];
+    let names: Record<string, string>;
+    let sizes: Record<string, string>;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      priced = JSON.parse(el.dataset.priced ?? '[]') as Priced[];
+      names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+      sizes = JSON.parse(el.dataset.sizes ?? '{}') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const currency = el.dataset.currency ?? '';
+    const money = (fils: number) => `${(fils / 1000).toFixed(2)} ${currency}`;
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => el.querySelector<T>(sel);
+    const form = $<HTMLFormElement>('[data-sp-form]');
+    const budgetIn = $<HTMLInputElement>('[data-sp-budget]');
+    const peopleIn = $<HTMLInputElement>('[data-sp-people]');
+    const err = $<HTMLElement>('[data-sp-err]');
+    const out = $<HTMLElement>('[data-sp-out]');
+    const list = $<HTMLUListElement>('[data-sp-list]');
+    const none = $<HTMLElement>('[data-sp-none]');
+    const resultTitle = $<HTMLElement>('[data-sp-result-title]');
+    const piecesEl = $<HTMLElement>('[data-sp-pieces]');
+    const totalEl = $<HTMLElement>('[data-sp-total]');
+    const leftEl = $<HTMLElement>('[data-sp-left]');
+    const spinBtn = $<HTMLButtonElement>('[data-sp-spin]');
+    const addBtn = $<HTMLButtonElement>('[data-sp-add]');
+    if (!form || !budgetIn || !peopleIn || !err || !out || !list || !none || !resultTitle || !piecesEl || !totalEl || !leftEl || !spinBtn || !addBtn) return;
+
+    let last: { budgetFils: number; people: number; mood: Mood } | null = null;
+    let current: Spread | null = null;
+
+    const moodNow = (): Mood => {
+      const checked = el.querySelector<HTMLInputElement>('input[name="sp-mood"]:checked');
+      const v = checked?.value ?? '';
+      return (MOODS as readonly string[]).includes(v) ? (v as Mood) : 'classic';
+    };
+
+    const room = () => roomByItem(loadBasket(), sizes, priced.map((p) => p.id));
+
+    function fail(field: HTMLInputElement, message: string) {
+      err!.textContent = message;
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    }
+
+    function render(s: Spread) {
+      current = s;
+      out!.hidden = false;
+      list!.replaceChildren(
+        ...s.lines.map((l) => {
+          const li = document.createElement('li');
+          const name = document.createElement('span');
+          name.textContent = fill(c.pieceLine, { qty: l.qty, name: names[l.id] ?? l.id });
+          const price = priced.find((p) => p.id === l.id)?.price ?? 0;
+          const sum = document.createElement('span');
+          sum.textContent = money(Math.round(price * 1000) * l.qty);
+          li.append(name, sum);
+          return li;
+        }),
+      );
+      const empty = s.pieces === 0;
+      none!.hidden = !empty;
+      none!.textContent = empty ? c.tooLow : '';
+      list!.hidden = empty;
+      addBtn!.disabled = empty;
+      piecesEl!.textContent = String(s.pieces);
+      totalEl!.textContent = money(s.totalFils);
+      leftEl!.textContent = money(s.leftFils);
+    }
+
+    function spin() {
+      if (!last) return;
+      render(buildSpread({ ...last, items: priced, rng: Math.random, room: room() }));
+      resultTitle!.focus({ preventScroll: true });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      budgetIn.removeAttribute('aria-invalid');
+      peopleIn.removeAttribute('aria-invalid');
+      const b = parseBudget(budgetIn.value);
+      if (!b.ok) {
+        const msg = { empty: c.errBudgetEmpty, format: c.errBudgetFormat, range: c.errBudgetRange }[b.reason];
+        return fail(budgetIn, msg);
+      }
+      const p = parsePeople(peopleIn.value);
+      if (!p.ok) {
+        const msg = { empty: c.errPeopleEmpty, format: c.errPeopleFormat, range: c.errPeopleRange }[p.reason];
+        return fail(peopleIn, msg);
+      }
+      err!.textContent = '';
+      last = { budgetFils: b.value, people: p.value, mood: moodNow() };
+      spin();
+    });
+
+    spinBtn.addEventListener('click', spin);
+
+    addBtn.addEventListener('click', () => {
+      if (!current || current.pieces === 0) return;
+      // the basket may have changed since this spread was made: the basket would cut a full line, so refuse instead
+      const over = firstOverRoom(current.lines, room());
+      if (over) {
+        err!.textContent = fill(c.errRoom, { item: names[over] ?? over });
+        return;
+      }
+      err!.textContent = '';
+      const lines = current.lines.map((l) => ({ id: l.id, size: '', extras: [] as string[], qty: l.qty }));
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines, toast: c.added } }));
+    });
+  }
+</script>
