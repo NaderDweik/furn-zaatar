@@ -1,0 +1,438 @@
+---
+import { strings } from './strings';
+import { APPETITES } from './logic';
+
+interface Item {
+  id: string;
+  name: string;
+  /** Price in JOD, pre-formatted for display */
+  priceText: string;
+}
+interface Group {
+  cat: string;
+  name: string;
+  items: Item[];
+}
+interface Props {
+  lang: 'en' | 'ar';
+  currency: string;
+  groups: Group[];
+  /** Items with numeric prices, for the maths in the browser */
+  priced: { id: string; price: number }[];
+  /** Item names by id */
+  names: Record<string, string>;
+  /** The size a basket line gets when none is chosen, by item id ('' when the item has no sizes) */
+  sizes: Record<string, string>;
+}
+const { lang, currency, groups, priced, names, sizes } = Astro.props;
+const c = strings[lang];
+const defaults = ['zaatar', 'cheese', 'kaak', 'fatayer', 'tea'];
+---
+<div class="fz-view fp" data-view="feast" hidden data-fp data-copy={JSON.stringify(c)} data-currency={currency} data-priced={JSON.stringify(priced)} data-names={JSON.stringify(names)} data-sizes={JSON.stringify(sizes)}>
+  <header class="fz-pagehead">
+    <div class="fz-wrap fz-pagehead__in">
+      <div>
+        <p class="fz-kicker" data-reveal>{c.kicker}</p>
+        <h1 class="fz-h1 fz-h1--page" tabindex="-1" data-reveal>{c.title}</h1>
+        <p class="fz-lede" data-reveal>{c.lede}</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="fz-wrap fp__grid">
+    <form class="fp__panel fp__form" data-fp-form novalidate>
+      <div class="fz-field">
+        <label for="fp-guests">{c.guestsLabel}</label>
+        <input id="fp-guests" name="guests" type="text" inputmode="numeric" autocomplete="off" value="20" aria-describedby="fp-guests-h fp-err" data-fp-guests />
+        <span class="fp__hint" id="fp-guests-h">{c.guestsHint}</span>
+      </div>
+
+      <fieldset class="fp__appetite">
+        <legend>{c.appetiteLegend}</legend>
+        {APPETITES.map((a, i) => (
+          <label class="fp__chip">
+            <input type="radio" name="fp-appetite" value={a} checked={i === 1} />
+            <span>{c.appetite[a]}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset class="fp__items">
+        <legend>{c.itemsLegend}</legend>
+        <p class="fp__hint">{c.itemsHint}</p>
+        {groups.map((g) => (
+          <div class="fp__group">
+            <p class="fp__cat">{g.name}</p>
+            <div class="fp__opts">
+              {g.items.map((it) => (
+                <label class="fp__opt">
+                  <input type="checkbox" name="fp-item" value={it.id} checked={defaults.includes(it.id)} data-fp-item />
+                  <span class="fp__optname">{it.name}</span>
+                  <span class="fp__optprice">{it.priceText}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+      <p class="fp__err fz-small" id="fp-err" data-fp-err aria-live="polite"></p>
+    </form>
+
+    <aside class="fp__panel fp__sum" aria-labelledby="fp-plan-h">
+      <h2 class="fp__h" id="fp-plan-h">{c.planTitle}</h2>
+      <p class="fp__wait" data-fp-wait>{c.waitGuests}</p>
+      <div class="fp__tablewrap" data-fp-table hidden>
+        <table class="fp__table">
+          <thead>
+            <tr>
+              <th scope="col">{c.colItem}</th>
+              <th scope="col">{c.colTrays}</th>
+              <th scope="col">{c.colPieces}</th>
+              <th scope="col">{c.colPrice}</th>
+            </tr>
+          </thead>
+          <tbody data-fp-rows></tbody>
+        </table>
+      </div>
+      <p class="fp__total" data-fp-totalrow hidden><span>{c.total}</span> <strong data-fp-total aria-live="polite"></strong></p>
+      <p class="fz-small fp__round" data-fp-round hidden></p>
+      <button class="fz-btn fz-btn--primary fp__add" type="button" data-fp-add disabled>{c.add}</button>
+      <p class="fz-small fp__note">{c.note}</p>
+    </aside>
+  </div>
+</div>
+
+<style is:global>
+  /* Global, but every selector starts with .fp: rows are built by the script. */
+  .fp__grid {
+    display: grid;
+    gap: 28px;
+    padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 96px);
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .fp__grid {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    }
+    .fp__sum {
+      position: sticky;
+      top: calc(var(--fz-header) + 16px);
+    }
+  }
+  .fp__panel {
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 24px;
+    background: var(--fz-paper);
+    min-width: 0;
+    align-content: start;
+  }
+  .fp__sum {
+    border-color: var(--fz-ink);
+    background: var(--fz-cream);
+  }
+  .fp__form fieldset {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .fp__form legend,
+  .fp__h {
+    margin: 0;
+    padding: 0;
+    font-family: var(--fz-display);
+    font-size: 1.2rem;
+  }
+  .fp__form .fz-field label {
+    margin-bottom: 4px;
+  }
+  /* the site's field border is a fixed dark tint, which disappears in night mode */
+  .fp .fz-field input {
+    border-color: var(--fz-ink2);
+  }
+  .fp .fz-field input.fp__bad {
+    border-color: var(--fz-brick);
+    box-shadow: 0 0 0 3px rgba(140, 47, 27, 0.25);
+  }
+  .fp__hint,
+  .fp__wait,
+  .fp__note {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .fp__hint {
+    font-size: 0.85rem;
+  }
+  .fp__form .fp__appetite {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fp__chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .fp__chip input,
+  .fp__opt input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+  .fp__chip:has(input:checked) {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .fp__chip:has(input:focus-visible),
+  .fp__opt:has(input:focus-visible) {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  .fp__cat {
+    margin: 10px 0 4px;
+    color: var(--fz-brick);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fp__opts {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .fp__opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 14px;
+    background: var(--fz-cream2);
+    cursor: pointer;
+  }
+  .fp__opt::before {
+    content: '';
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 5px;
+    background: var(--fz-paper);
+  }
+  .fp__opt:has(input:checked)::before {
+    background: var(--fz-ink) radial-gradient(circle, var(--fz-cream) 0 3px, transparent 4px);
+  }
+  .fp__opt:has(input:checked) {
+    border-color: var(--fz-ink);
+  }
+  .fp__optname {
+    flex: 1;
+    min-width: 0;
+  }
+  .fp__optprice {
+    color: var(--fz-ink2);
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .fp__err {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .fp__wait[hidden],
+  .fp__tablewrap[hidden],
+  .fp__total[hidden],
+  .fp__round[hidden] {
+    display: none;
+  }
+  .fp__tablewrap {
+    overflow-x: auto;
+  }
+  .fp__table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .fp__table th,
+  .fp__table td {
+    padding: 10px 6px;
+    border-bottom: 1px dashed var(--fz-line);
+    text-align: start;
+    vertical-align: top;
+  }
+  .fp__table th {
+    color: var(--fz-ink2);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .fp__table td:not(:first-child),
+  .fp__table th:not(:first-child) {
+    text-align: end;
+    white-space: nowrap;
+  }
+  .fp__total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .fp__total strong {
+    font-family: var(--fz-display);
+  }
+  .fp__round {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .fp__add {
+    width: 100%;
+    min-height: 52px;
+  }
+  .fp__add:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fp__chip,
+    .fp__opt {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { parseGuests, planTrays, TRAY_SIZE, type Appetite, type Plan, type Priced } from './logic';
+  import type { en } from './strings';
+
+  import { loadBasket, roomByItem } from '../surprise-me/basket';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-fp]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let priced: Priced[];
+    let names: Record<string, string>;
+    let sizes: Record<string, string>;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      priced = JSON.parse(el.dataset.priced ?? '[]') as Priced[];
+      names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+      sizes = JSON.parse(el.dataset.sizes ?? '{}') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const currency = el.dataset.currency ?? '';
+    const money = (fils: number) => `${(fils / 1000).toFixed(2)} ${currency}`;
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => el.querySelector<T>(sel);
+    const guestsIn = $<HTMLInputElement>('[data-fp-guests]');
+    const err = $<HTMLElement>('[data-fp-err]');
+    const wait = $<HTMLElement>('[data-fp-wait]');
+    const tableWrap = $<HTMLElement>('[data-fp-table]');
+    const rowsEl = $<HTMLTableSectionElement>('[data-fp-rows]');
+    const totalRow = $<HTMLElement>('[data-fp-totalrow]');
+    const totalEl = $<HTMLElement>('[data-fp-total]');
+    const roundEl = $<HTMLElement>('[data-fp-round]');
+    const addBtn = $<HTMLButtonElement>('[data-fp-add]');
+    if (!guestsIn || !err || !wait || !tableWrap || !rowsEl || !totalRow || !totalEl || !roundEl || !addBtn) return;
+
+    let plan: Extract<Plan, { ok: true }> | null = null;
+
+    /** Room left on each item's basket line, from the shared basket rule. */
+    function room(): Record<string, number> {
+      return roomByItem(loadBasket(), sizes, priced.map((p) => p.id));
+    }
+
+    function selectedItems(): string[] {
+      return Array.from(el.querySelectorAll<HTMLInputElement>('[data-fp-item]:checked')).map((i) => i.value);
+    }
+
+    function appetite(): Appetite {
+      const v = el.querySelector<HTMLInputElement>('input[name="fp-appetite"]:checked')?.value ?? 'normal';
+      return v === 'light' || v === 'generous' ? v : 'normal';
+    }
+
+    function showPlan(p: Extract<Plan, { ok: true }>) {
+      rowsEl!.replaceChildren(
+        ...p.lines.map((l) => {
+          const tr = document.createElement('tr');
+          const cells = [names[l.id] ?? l.id, String(l.trays), String(l.pieces), money(l.fils)];
+          tr.append(...cells.map((text) => {
+            const td = document.createElement('td');
+            td.textContent = text;
+            return td;
+          }));
+          return tr;
+        }),
+      );
+      totalEl!.textContent = money(p.totalFils);
+      roundEl!.textContent = fill(c.roundNote, { size: TRAY_SIZE, pieces: p.pieces, needed: p.neededPieces });
+    }
+
+    /** Re-plans from the form and the basket. Every wrong entry says what is wrong; nothing is clamped. */
+    function recalc() {
+      plan = null;
+      err!.textContent = '';
+      rowsEl!.replaceChildren();
+      tableWrap!.hidden = true;
+      totalRow!.hidden = true;
+      roundEl!.hidden = true;
+      wait!.hidden = false;
+      addBtn!.disabled = true;
+      guestsIn!.classList.remove('fp__bad');
+
+      const g = parseGuests(guestsIn!.value);
+      if (!g.ok) {
+        guestsIn!.classList.add('fp__bad');
+        err!.textContent = { empty: c.errGuestsEmpty, format: c.errGuestsFormat, range: c.errGuestsRange }[g.reason];
+        return;
+      }
+      const res = planTrays({ guests: g.value, appetite: appetite(), selected: selectedItems(), priced, room: room() });
+      if (!res.ok) {
+        err!.textContent = res.reason === 'none' ? c.errNone : fill(c.errRoom, { item: names[res.id] ?? res.id });
+        return;
+      }
+      plan = res;
+      wait!.hidden = true;
+      tableWrap!.hidden = false;
+      totalRow!.hidden = false;
+      roundEl!.hidden = false;
+      showPlan(res);
+      addBtn!.disabled = false;
+    }
+
+    el.addEventListener('input', recalc);
+    el.addEventListener('change', recalc);
+
+    addBtn.addEventListener('click', () => {
+      // the basket may have changed since the plan was made: check the room again before handing lines over
+      recalc();
+      if (!plan) return;
+      const lines = plan.lines.map((l) => ({ id: l.id, size: '', extras: [] as string[], qty: l.pieces }));
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines, toast: c.added } }));
+      recalc();
+    });
+
+    recalc();
+  }
+</script>
