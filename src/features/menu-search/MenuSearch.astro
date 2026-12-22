@@ -1,0 +1,235 @@
+---
+import { strings } from './strings';
+
+interface Item {
+  id: string;
+  /** Name in the page's language */
+  name: string;
+  /** Name in the other language, so an English page still finds an Arabic search */
+  altName: string;
+  catName: string;
+  price: number;
+  priceText: string;
+}
+interface Props {
+  lang: 'en' | 'ar';
+  items: Item[];
+}
+const { lang, items } = Astro.props;
+const c = strings[lang];
+---
+<section class="ms" id="search" aria-labelledby="ms-title" data-ms data-copy={JSON.stringify(c)} data-items={JSON.stringify(items)}>
+  <div class="fz-wrap ms__in">
+    <div class="ms__head">
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="ms__title" id="ms-title" tabindex="-1">{c.title}</h2>
+      <p class="fz-lede">{c.lede}</p>
+    </div>
+
+    <form class="ms__form" role="search" data-ms-form novalidate>
+      <div class="fz-field ms__field">
+        <label for="ms-q">{c.label}</label>
+        <input id="ms-q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder={c.placeholder} aria-describedby="ms-status ms-err" data-ms-q />
+      </div>
+    </form>
+    <p class="ms__err" id="ms-err" data-ms-err aria-live="polite"></p>
+    <p class="ms__status" id="ms-status" data-ms-status aria-live="polite">{c.hint}</p>
+    <ul class="ms__list" data-ms-list></ul>
+  </div>
+</section>
+
+<style is:global>
+  /* Global, but every selector starts with .ms: result rows are built by the script. */
+  .ms {
+    padding-block: clamp(36px, 5vw, 56px);
+    background: var(--fz-paper);
+    border-bottom: 1px solid var(--fz-line);
+    scroll-margin-top: calc(var(--fz-header) + 12px);
+  }
+  .ms__in {
+    display: grid;
+    gap: 20px;
+  }
+  .ms__head {
+    display: grid;
+    gap: 6px;
+    max-width: 60ch;
+  }
+  .ms__title {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .ms__form {
+    display: grid;
+    max-width: 640px;
+  }
+  /* the site's field border is a fixed dark tint, which disappears in night mode */
+  .ms .fz-field input {
+    border-color: var(--fz-ink2);
+  }
+  .ms .fz-field input.ms__bad {
+    border-color: var(--fz-brick);
+  }
+  .ms .fz-field label {
+    margin-bottom: 4px;
+  }
+  .ms__err {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .ms__status {
+    margin: 0;
+    color: var(--fz-ink2);
+    font-weight: 700;
+  }
+  .ms__list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 720px;
+  }
+  .ms__list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 8px 8px 16px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 18px;
+    background: var(--fz-cream2);
+  }
+  .ms__name {
+    display: grid;
+    min-width: 0;
+  }
+  .ms__name small {
+    color: var(--fz-ink2);
+  }
+  .ms__price {
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .ms__add {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fz-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ms__add:hover {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .ms__add:focus-visible {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ms__add {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { ALIASES, checkQuery, search, type Entry } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+  type Row = { id: string; name: string; altName: string; catName: string; price: number; priceText: string };
+
+  const root = document.querySelector<HTMLElement>('[data-ms]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let items: Row[];
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      items = JSON.parse(el.dataset.items ?? '[]') as Row[];
+    } catch {
+      return;
+    }
+    const $ = <T extends Element = HTMLElement>(sel: string) => el.querySelector<T>(sel);
+    const form = $<HTMLFormElement>('[data-ms-form]');
+    const input = $<HTMLInputElement>('[data-ms-q]');
+    const err = $<HTMLElement>('[data-ms-err]');
+    const status = $<HTMLElement>('[data-ms-status]');
+    const list = $<HTMLUListElement>('[data-ms-list]');
+    if (!form || !input || !err || !status || !list) return;
+
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+
+    function run() {
+      const check = checkQuery(input!.value);
+      if (!check.ok) {
+        input!.classList.add('ms__bad');
+        err!.textContent = fill(c.errLong, { max: 40 });
+        list!.replaceChildren();
+        status!.textContent = c.hint;
+        return;
+      }
+      input!.classList.remove('ms__bad');
+      err!.textContent = '';
+      if (!check.query) {
+        list!.replaceChildren();
+        status!.textContent = c.hint;
+        return;
+      }
+      const entries: Entry[] = items.map((i) => ({ id: i.id, names: [i.name, i.altName, ...(ALIASES[i.id] ?? [])] }));
+      const hits = search(entries, check.query);
+      list!.replaceChildren(
+        ...hits.map(({ id }) => {
+          const row = byId.get(id);
+          const li = document.createElement('li');
+          const name = document.createElement('span');
+          name.className = 'ms__name';
+          const title = document.createElement('strong');
+          title.textContent = row?.name ?? id;
+          const cat = document.createElement('small');
+          cat.textContent = row?.catName ?? '';
+          name.append(title, cat);
+          const price = document.createElement('span');
+          price.className = 'ms__price';
+          price.textContent = row?.priceText ?? '';
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'ms__add';
+          add.dataset.add = id;
+          add.textContent = c.add;
+          add.setAttribute('aria-label', fill(c.addAria, { name: row?.name ?? id }));
+          li.append(name, price, add);
+          return li;
+        }),
+      );
+      status!.textContent = hits.length ? fill(c.results, { n: hits.length }) : c.none;
+    }
+
+    input.addEventListener('input', run);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      run();
+    });
+
+    list.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-add]');
+      const row = b ? byId.get(b.dataset.add ?? '') : undefined;
+      if (!row) return;
+      // one piece, at the menu price: the site's basket prices it
+      window.dispatchEvent(
+        new CustomEvent('fz:add-lines', { detail: { lines: [{ id: row.id, size: '', extras: [], qty: 1 }], toast: fill(c.added, { name: row.name }) } }),
+      );
+    });
+  }
+</script>
