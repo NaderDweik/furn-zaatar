@@ -1,0 +1,209 @@
+---
+import { strings } from './strings';
+import { INGREDIENTS } from './logic';
+
+interface Props {
+  lang: 'en' | 'ar';
+}
+const { lang } = Astro.props;
+const c = strings[lang];
+/** Switched on when the page loads: a classic mix without the optional marjoram */
+const onAtStart = ['thyme', 'sumac', 'sesame', 'salt'];
+---
+<section class="zm" id="mix" aria-labelledby="zm-title" data-zm data-copy={JSON.stringify(c)}>
+  <div class="fz-wrap zm__in">
+    <div class="zm__head">
+      <p class="fz-kicker" data-reveal>{c.kicker}</p>
+      <h2 class="zm__title" id="zm-title" tabindex="-1" data-reveal>{c.title}</h2>
+      <p class="fz-lede" data-reveal>{c.lede}</p>
+    </div>
+
+    <div class="zm__grid">
+      <ul class="zm__list">
+        {INGREDIENTS.map((id) => (
+          <li class="zm__card" data-reveal>
+            <button class="zm__toggle" type="button" aria-pressed={onAtStart.includes(id) ? 'true' : 'false'} aria-describedby={`zm-d-${id}`} data-zm-toggle={id}>
+              <span class="zm__name">{c.items[id].name}</span>
+              <span class="zm__state" data-zm-state={id}>{onAtStart.includes(id) ? c.on : c.off}</span>
+            </button>
+            <p class="zm__desc" id={`zm-d-${id}`}>{c.items[id].desc}</p>
+          </li>
+        ))}
+      </ul>
+
+      <aside class="zm__sum" aria-labelledby="zm-sum-h" data-reveal>
+        <h3 class="zm__h" id="zm-sum-h">{c.yourMix}</h3>
+        <p class="zm__taste" data-zm-taste aria-live="polite"></p>
+        <p class="fz-small zm__allergy">{c.allergy}</p>
+        <p class="zm__order"><a class="fz-btn fz-btn--primary" href="#/menu">{c.orderCta}</a></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Global, but every selector starts with .zm: the summary text is written by the script. */
+  .zm {
+    padding-block: clamp(40px, 6vw, 72px);
+    background: var(--fz-cream2);
+    scroll-margin-top: calc(var(--fz-header) + 12px);
+  }
+  .zm__in {
+    display: grid;
+    gap: 28px;
+  }
+  .zm__head {
+    display: grid;
+    gap: 6px;
+    max-width: 60ch;
+  }
+  .zm__title {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .zm__grid {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .zm__grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+    }
+    .zm__sum {
+      position: sticky;
+      top: calc(var(--fz-header) + 16px);
+    }
+  }
+  .zm__list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .zm__card {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 20px;
+    background: var(--fz-paper);
+  }
+  .zm__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fz-ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    cursor: pointer;
+  }
+  .zm__toggle[aria-pressed='true'] {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .zm__toggle:focus-visible {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  .zm__state {
+    flex: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .zm__desc {
+    margin: 0;
+    color: var(--fz-ink2);
+  }
+  .zm__sum {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 24px;
+    background: var(--fz-paper);
+    align-content: start;
+  }
+  .zm__h {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: 1.3rem;
+  }
+  .zm__taste {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.5;
+  }
+  .zm__order {
+    margin: 0;
+  }
+  .zm__order a {
+    text-decoration: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .zm__toggle {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { clean, profile, toggle, type Ingredient } from './logic';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+
+  const root = document.querySelector<HTMLElement>('[data-zm]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+    } catch {
+      return;
+    }
+    const tasteEl = el.querySelector<HTMLElement>('[data-zm-taste]');
+    if (!tasteEl) return;
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-zm-toggle]'));
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+
+    let mix: Ingredient[] = clean(buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.zmToggle ?? ''));
+
+    function render() {
+      for (const b of buttons) {
+        const id = b.dataset.zmToggle ?? '';
+        const on = mix.includes(id as Ingredient);
+        b.setAttribute('aria-pressed', String(on));
+        const state = el!.querySelector<HTMLElement>(`[data-zm-state="${id}"]`);
+        if (state) state.textContent = on ? c.on : c.off;
+      }
+      const tags = profile(mix).map((t) => c.tags[t]);
+      if (!tags.length) {
+        tasteEl!.textContent = c.empty;
+        return;
+      }
+      const list = tags.length === 1 ? tags[0] : `${tags.slice(0, -1).join(c.comma)}${c.and}${tags[tags.length - 1]}`;
+      tasteEl!.textContent = fill(c.tastes, { list });
+    }
+
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-zm-toggle]');
+      if (!b) return;
+      mix = toggle(mix, b.dataset.zmToggle ?? '');
+      render();
+    });
+
+    render();
+  }
+</script>

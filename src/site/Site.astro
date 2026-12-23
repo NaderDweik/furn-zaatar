@@ -17,6 +17,8 @@ import Reorder from '../features/reorder/Reorder.astro';
 import SurpriseMe from '../features/surprise-me/SurpriseMe.astro';
 import FeastPlanner from '../features/feast-planner/FeastPlanner.astro';
 import MenuSearch from '../features/menu-search/MenuSearch.astro';
+import ZaatarMix from '../features/zaatar-story/ZaatarMix.astro';
+import { en as zmEn, ar as zmAr } from '../features/zaatar-story/strings';
 import { en as msEn, ar as msAr } from '../features/menu-search/strings';
 import { en as fpEn, ar as fpAr } from '../features/feast-planner/strings';
 import { en as spEn, ar as spAr } from '../features/surprise-me/strings';
@@ -412,6 +414,8 @@ const pinIco =
         </ol>
       </section>
 
+      <ZaatarMix lang={lang} />
+
       <section class="fz-ctaband fz-dark">
         <div class="fz-wrap fz-ctaband__in">
           <h2 class="fz-h2">{t.story.ctaTitle}</h2>
@@ -600,6 +604,7 @@ const pinIco =
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu">{isAr ? bmAr.footerLink : bmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/group">{isAr ? groupStrings.ar.link : groupStrings.en.link}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/surprise">{isAr ? spAr.footerLink : spEn.footerLink}<span set:html={arrow} /></a></p>
+        <p class="fz-body"><a class="fz-link fz-link--light" href="#/story/mix">{isAr ? zmAr.footerLink : zmEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/menu/search">{isAr ? msAr.footerLink : msEn.footerLink}<span set:html={arrow} /></a></p>
         <p class="fz-body"><a class="fz-link fz-link--light" href="#/feast">{isAr ? fpAr.footerLink : fpEn.footerLink}<span set:html={arrow} /></a></p>
       </div>
