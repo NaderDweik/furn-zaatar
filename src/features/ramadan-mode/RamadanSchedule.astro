@@ -1,0 +1,285 @@
+---
+import { strings } from './strings';
+
+interface Props {
+  lang: 'en' | 'ar';
+  currency: string;
+  /** Menu prices in JOD by item id */
+  priced: { id: string; price: number }[];
+  /** Item names by id */
+  names: Record<string, string>;
+  /** Default basket size by item id ('' when the item has no sizes) */
+  sizes: Record<string, string>;
+}
+const { lang, currency, priced, names, sizes } = Astro.props;
+const c = strings[lang];
+---
+<section class="rm" id="ramadan" aria-labelledby="rm-title" data-rm data-copy={JSON.stringify(c)} data-currency={currency} data-priced={JSON.stringify(priced)} data-names={JSON.stringify(names)} data-sizes={JSON.stringify(sizes)}>
+  <div class="fz-wrap rm__in">
+    <div class="rm__head">
+      <p class="fz-kicker">{c.kicker}</p>
+      <h2 class="rm__title" id="rm-title" tabindex="-1">{c.title}</h2>
+      <p class="fz-lede">{c.lede}</p>
+      <p class="rm__status" data-rm-status></p>
+    </div>
+
+    <div class="rm__cols">
+      <div class="rm__card">
+        <h3 class="rm__h">{c.iftarLabel}</h3>
+        <p class="rm__big" data-rm-countdown></p>
+        <p class="fz-small rm__meta" data-rm-sunset></p>
+      </div>
+      <div class="rm__card">
+        <h3 class="rm__h">{c.suhoorLabel}</h3>
+        <p class="rm__text" data-rm-suhoor></p>
+      </div>
+    </div>
+    <p class="fz-small rm__est">{c.estimate}</p>
+
+    <div class="rm__trays">
+      <h3 class="rm__h">{c.traysTitle}</h3>
+      <p class="rm__err" data-rm-err aria-live="polite"></p>
+      <ul class="rm__list" data-rm-trays></ul>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Global, but every selector starts with .rm: tray rows are built by the script. */
+  .rm {
+    padding-block: clamp(36px, 5vw, 56px);
+    background: var(--fz-cream2);
+    border-bottom: 1px solid var(--fz-line);
+    scroll-margin-top: calc(var(--fz-header) + 12px);
+  }
+  .rm__in {
+    display: grid;
+    gap: 24px;
+  }
+  .rm__head {
+    display: grid;
+    gap: 6px;
+    max-width: 62ch;
+  }
+  .rm__title {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .rm__status {
+    margin: 4px 0 0;
+    font-weight: 700;
+    color: var(--fz-brick);
+  }
+  .rm__cols {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 800px) {
+    .rm__cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .rm__card {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 22px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 24px;
+    background: var(--fz-paper);
+    min-width: 0;
+  }
+  .rm__h {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: 1.2rem;
+  }
+  .rm__big {
+    margin: 0;
+    font-family: var(--fz-display);
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 600;
+  }
+  .rm__text,
+  .rm__meta {
+    margin: 0;
+  }
+  .rm__meta,
+  .rm__est {
+    color: var(--fz-ink2);
+  }
+  .rm__est {
+    margin: 0;
+  }
+  .rm__trays {
+    display: grid;
+    gap: 12px;
+  }
+  .rm__err {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--fz-brick);
+    font-weight: 700;
+  }
+  .rm__list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 800px) {
+    .rm__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .rm__list li {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 18px;
+    border: 1.5px solid var(--fz-line);
+    border-radius: 20px;
+    background: var(--fz-paper);
+  }
+  .rm__name {
+    margin: 0;
+    font-weight: 700;
+  }
+  .rm__items {
+    margin: 0;
+    color: var(--fz-ink2);
+    font-size: 0.92rem;
+  }
+  .rm__price {
+    margin: 0;
+    font-weight: 700;
+  }
+  .rm__add {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1.5px solid var(--fz-ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fz-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rm__add:hover {
+    background: var(--fz-ink);
+    color: var(--fz-cream);
+  }
+  .rm__add:focus-visible {
+    outline: 3px solid var(--fz-focus);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rm__add {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { clock, countdown, scheduleAt, TRAYS, trayFils, type Tray } from './logic';
+  import { firstOverRoom, loadBasket, roomByItem } from '../surprise-me/basket';
+  import type { en } from './strings';
+
+  type Copy = typeof en;
+  const TICK_MS = 30_000;
+
+  const root = document.querySelector<HTMLElement>('[data-rm]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    let c: Copy;
+    let priced: { id: string; price: number }[];
+    let names: Record<string, string>;
+    let sizes: Record<string, string>;
+    try {
+      c = JSON.parse(el.dataset.copy ?? '') as Copy;
+      priced = JSON.parse(el.dataset.priced ?? '[]') as { id: string; price: number }[];
+      names = JSON.parse(el.dataset.names ?? '{}') as Record<string, string>;
+      sizes = JSON.parse(el.dataset.sizes ?? '{}') as Record<string, string>;
+    } catch {
+      return;
+    }
+    const currency = el.dataset.currency ?? '';
+    const money = (fils: number) => `${(fils / 1000).toFixed(2)} ${currency}`;
+    const fill = (s: string, m: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(m[k] ?? ''));
+    const $ = <T extends Element = HTMLElement>(sel: string) => el.querySelector<T>(sel);
+    const statusEl = $<HTMLElement>('[data-rm-status]');
+    const countEl = $<HTMLElement>('[data-rm-countdown]');
+    const sunsetEl = $<HTMLElement>('[data-rm-sunset]');
+    const suhoorEl = $<HTMLElement>('[data-rm-suhoor]');
+    const traysEl = $<HTMLUListElement>('[data-rm-trays]');
+    const errEl = $<HTMLElement>('[data-rm-err]');
+    if (!statusEl || !countEl || !sunsetEl || !suhoorEl || !traysEl || !errEl) return;
+
+    const price = new Map(priced.map((p) => [p.id, Math.round(p.price * 1000) / 1000]));
+
+    /** Reads the clock each time it runs, so the countdown follows the time of day. */
+    function tick() {
+      const now = new Date();
+      const sch = scheduleAt(now);
+      statusEl!.textContent = sch.ramadanNow ? c.now : c.preview;
+      if (sch.iftar) {
+        const left = countdown(now, sch.iftar);
+        countEl!.textContent = left.h === 0 && left.m === 0 ? c.iftarSoon : fill(c.iftarIn, { h: left.h, m: left.m });
+        sunsetEl!.textContent = fill(c.iftarAt, { time: clock(sch.iftar) });
+      } else {
+        countEl!.textContent = c.outsideIftar;
+        sunsetEl!.textContent = '';
+      }
+      suhoorEl!.textContent = sch.stop ? fill(c.suhoorText, { oven: sch.oven, stop: clock(sch.stop), fajr: clock(sch.fajr) }) : c.outsideSuhoor;
+    }
+
+    function renderTrays() {
+      traysEl!.replaceChildren(
+        ...TRAYS.map((t: Tray) => {
+          const li = document.createElement('li');
+          const name = document.createElement('p');
+          name.className = 'rm__name';
+          name.textContent = c.trays[t.id];
+          const items = document.createElement('p');
+          items.className = 'rm__items';
+          items.textContent = t.lines.map((l) => `${l.qty} × ${names[l.id] ?? l.id}`).join(c.itemSep);
+          const total = document.createElement('p');
+          total.className = 'rm__price';
+          total.textContent = money(trayFils(t, price));
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'rm__add';
+          add.dataset.tray = t.id;
+          add.textContent = fill(c.add, { price: money(trayFils(t, price)) });
+          add.setAttribute('aria-label', fill(c.addAria, { tray: c.trays[t.id] }));
+          li.append(name, items, total, add);
+          return li;
+        }),
+      );
+    }
+
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tray]');
+      const tray = TRAYS.find((t) => t.id === b?.dataset.tray);
+      if (!tray) return;
+      // the basket would silently cut a line at its limit, so refuse the whole tray instead
+      const room = roomByItem(loadBasket(), sizes, tray.lines.map((l) => l.id));
+      const blocker = firstOverRoom(tray.lines, room);
+      if (blocker) {
+        errEl!.textContent = fill(c.errRoom, { item: names[blocker] ?? blocker });
+        return;
+      }
+      errEl!.textContent = '';
+      // every line goes into the basket at its menu price
+      const lines = tray.lines.map((l) => ({ id: l.id, size: '', extras: [] as string[], qty: l.qty }));
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines, toast: fill(c.added, { tray: c.trays[tray.id] }) } }));
+    });
+
+    renderTrays();
+    tick();
+    window.setInterval(tick, TICK_MS);
+  }
+</script>
