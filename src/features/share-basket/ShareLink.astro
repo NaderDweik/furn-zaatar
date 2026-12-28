@@ -1,0 +1,11 @@
+---
+// One line on the order page that leads to the share view.
+import type { Lang } from '../../types';
+import { strings } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<p class="fz-wrap sb-out"><a class="fz-btn fz-btn--ghost" href="#/share">{strings[lang].outLink}</a></p>
+<style is:global>
+  .sb-out { margin-top: 20px; }
+</style>

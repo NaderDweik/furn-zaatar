@@ -38,6 +38,7 @@ export const meta: DemoMeta = {
       'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
       'Installable app that opens without a connection',
       'Privacy centre: see, export, restore or delete everything saved on the device',
+      'Share your basket: send it to a friend as a link, at today\u2019s prices',
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
@@ -59,12 +60,13 @@ export const meta: DemoMeta = {
       'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
       'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
+      'شارك سلتك: أرسلها إلى صديق كرابط، بأسعار اليوم',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },
