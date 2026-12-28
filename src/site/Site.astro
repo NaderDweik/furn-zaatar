@@ -1,5 +1,7 @@
 ---
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
+import ShareBasket from '../features/share-basket/ShareBasket.astro';
+import ShareLink from '../features/share-basket/ShareLink.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -545,6 +547,7 @@ const pinIco =
         </div>
       </header>
       <section class="fz-wrap fz-orderv" data-order-root aria-live="polite"></section>
+      <ShareLink lang={lang} />
     </div>
 
     <!-- ============ GROUP ORDER ============ -->
@@ -583,6 +586,7 @@ const pinIco =
     <ComfortSettings lang={lang} />
     <OfflineApp lang={lang} />
     <PrivacyCentre lang={lang} />
+    <ShareBasket lang={lang} />
     <div class="fz-view" data-view="notfound" hidden>
       <header class="fz-pagehead">
         <div class="fz-wrap fz-pagehead__in">
