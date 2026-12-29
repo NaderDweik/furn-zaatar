@@ -1,19 +1,15 @@
 ---
 // The share view: your basket as a link, and a friend's basket opened from a link, shown as a paper ticket.
 import type { Lang } from '../../types';
-import { content, menuItems, optionRules, type CategoryId, type ItemId } from '../../site/content';
+import { content, menuItems, optionRules, type ItemId } from '../../site/content';
+import { catalogFrom, type Names } from './logic';
 import { strings } from './strings';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const s = strings[lang];
 const t = content[lang];
-const catalog = Object.fromEntries(
-  menuItems.map((m) => {
-    const rule = optionRules[m.cat as CategoryId];
-    return [m.id, { price: m.price, sizes: rule?.sizes ?? [], extras: rule?.extras ?? [] }];
-  }),
-);
-const names = {
+const catalog = catalogFrom(menuItems, optionRules);
+const names: Names = {
   items: Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as ItemId].name])),
   sizes: t.options.sizeNames,
   extras: t.options.extraNames,
@@ -113,11 +109,10 @@ const names = {
 </style>
 
 <script>
-  import { basketTotal, cleanLines, decodeBasket, encodeBasket, lineTotal, piecesIn, type Catalog, type Line } from './logic';
+  import { basketTotal, cartLines, decodeBasket, encodeBasket, lineLabel, lineTotal, piecesIn, type Catalog, type Line, type Names } from './logic';
   import type { en } from './strings';
 
   const CART_KEY = 'furn-zaatar:cart';
-  type Names = { items: Record<string, string>; sizes: Record<string, string>; extras: Record<string, string>; currency: string };
   const root = document.querySelector<HTMLElement>('[data-sb]');
   if (root) init(root);
 
@@ -139,19 +134,17 @@ const names = {
     ];
     let friend: Line[] = [];
 
-    const optText = (l: Line) => [l.size ? names.sizes[l.size] : '', ...l.extras.map((e) => names.extras[e])].filter(Boolean).join(' · ');
-
     /** One row: quantity and name, options under it, the line price on the right. */
     function row(l: Line): HTMLLIElement {
       const li = document.createElement('li');
       const left = document.createElement('span');
-      const title = document.createElement('b');
-      title.textContent = `${l.qty} × ${names.items[l.id] ?? l.id}`;
-      left.append(title);
-      const opts = optText(l);
-      if (opts) {
+      const { title, options } = lineLabel(l, names);
+      const head = document.createElement('b');
+      head.textContent = title;
+      left.append(head);
+      if (options) {
         const small = document.createElement('small');
-        small.textContent = opts;
+        small.textContent = options;
         left.append(small);
       }
       const price = document.createElement('span');
@@ -160,11 +153,10 @@ const names = {
       return li;
     }
 
-    /** The visitor's own basket, read from the same storage the cart uses. Bad lines are skipped. */
+    /** The visitor's own basket, read from the same storage the cart uses. */
     function readCart(): Line[] {
       try {
-        const raw: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) ?? 'null');
-        return Array.isArray(raw) ? raw.flatMap((r) => cleanLines([r], catalog) ?? []) : [];
+        return cartLines(window.localStorage.getItem(CART_KEY), catalog);
       } catch {
         return [];
       }
