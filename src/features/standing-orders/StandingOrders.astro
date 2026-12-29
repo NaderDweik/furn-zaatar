@@ -1,0 +1,272 @@
+---
+// The standing order view: one basket every Friday at 10:00, with the next four Fridays drawn as loaf-shaped tiles.
+import type { Lang } from '../../types';
+import { content, menuItems, optionRules } from '../../site/content';
+import { catalogFrom, type Names } from '../share-basket/logic';
+import { strings } from './strings';
+import { HOUR } from './logic';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = strings[lang];
+const t = content[lang];
+const catalog = catalogFrom(menuItems, optionRules);
+const names: Names = {
+  items: Object.fromEntries(menuItems.map((m) => [m.id, t.menu.items[m.id as keyof typeof t.menu.items].name])),
+  sizes: t.options.sizeNames,
+  extras: t.options.extraNames,
+  currency: t.menu.currency,
+};
+const time = `${String(HOUR).padStart(2, '0')}:00`;
+---
+<section class="fz-view kt-view so" data-view="standing" aria-labelledby="so-h" hidden>
+  <div class="fz-wrap" data-so data-time={time} data-copy={JSON.stringify(s)} data-catalog={JSON.stringify(catalog)} data-names={JSON.stringify(names)}>
+    <p class="fz-kicker">{s.kicker}</p>
+    <h1 class="fz-h1" id="so-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="so__grid">
+      <section class="kt-card" aria-labelledby="so-set-h">
+        <h2 id="so-set-h">{s.setupTitle}</h2>
+        <p data-so-none>{s.none}</p>
+        <ul class="kt-list" data-so-lines hidden></ul>
+        <p class="so__sum" data-so-sum hidden><span>{s.total}</span><strong data-so-total></strong></p>
+        <p class="so__state" data-so-state></p>
+        <div class="so__actions">
+          <button class="fz-btn fz-btn--primary" type="button" data-so-save>{s.save}</button>
+          <button class="fz-btn fz-btn--ghost" type="button" data-so-pause hidden></button>
+          <button class="fz-btn fz-btn--ghost" type="button" data-so-remove hidden>{s.remove}</button>
+        </div>
+        <p><a class="so__menu" href="#/menu">{s.menuLink}</a></p>
+      </section>
+
+      <section class="kt-card" aria-labelledby="so-next-h">
+        <h2 id="so-next-h">{s.datesTitle}</h2>
+        <ol class="so__slots" data-so-slots></ol>
+        <p class="so__nonext" data-so-nonext hidden>{s.noNext}</p>
+        <button class="fz-btn fz-btn--primary so__add" type="button" data-so-add hidden>{s.addNext}</button>
+      </section>
+    </div>
+    <p class="kt-status" role="status" aria-live="polite" data-so-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .so__grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+  .so .so__menu { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
+  .so .so__sum { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 14px; padding-top: 12px; border-top: 1px solid var(--fz-line); }
+  .so .so__sum strong { font-family: var(--fz-display); font-size: 1.2rem; }
+  .so .kt-list small { display: block; color: var(--fz-ink2); font-size: 0.88rem; }
+  .so .so__state { margin: 0 0 14px; font-weight: 700; }
+  .so__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+  .so__actions .fz-btn { min-height: 44px; }
+  .so__slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .so__slot {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 2px;
+    min-width: 0;
+    padding: 16px 8px 12px;
+    border: 2px solid var(--fz-ink);
+    border-radius: 999px 999px 18px 18px;
+    background: var(--fz-paper);
+    color: var(--fz-ink);
+    text-align: center;
+  }
+  .so__slot.is-skipped { border-style: dashed; background: transparent; }
+  .so__slot.is-next { background: var(--fz-brick); border-color: var(--fz-brick); color: var(--fz-cream); }
+  .so__num { font-family: var(--fz-display); font-size: 2.6rem; font-weight: 600; line-height: 1; }
+  .so__wd { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .so__mon { font-size: 0.92rem; font-weight: 700; }
+  .so__time { font-size: 0.86rem; color: var(--fz-ink2); }
+  .so__slot.is-next .so__time { color: var(--fz-cream); }
+  .so__tag { min-height: 1.4em; margin: 4px 0 6px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .so__skip { min-height: 44px; width: 100%; padding: 0 8px; border: 1.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .so__skip:disabled { opacity: 0.5; cursor: not-allowed; }
+  .so__slot.is-next .so__skip { border-color: var(--fz-cream); }
+  .so__nonext { margin: 0 0 14px; color: var(--fz-ink2); }
+  .so__add { width: 100%; }
+  .so [hidden] { display: none !important; }
+  .so [data-so-add]:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+
+<script>
+  import { basketTotal, cartLines, lineLabel, type Catalog, type Line, type Names } from '../share-basket/logic';
+  import { CART_KEY } from '../surprise-me/basket';
+  import { cleanStanding, pickSlot, slotsFor, toggleSkip, STANDING_KEY, type Slot, type Standing } from './logic';
+  import type { en } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-so]');
+  if (root) init(root);
+
+  function init(el: HTMLElement) {
+    const s = JSON.parse(el.dataset.copy ?? '{}') as typeof en;
+    const catalog = JSON.parse(el.dataset.catalog ?? '{}') as Catalog;
+    const names = JSON.parse(el.dataset.names ?? '{}') as Names;
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
+    const fill = (str: string, m: Record<string, string>) => str.replace(/\{(\w+)\}/g, (_, k: string) => m[k] ?? '');
+    const money = (n: number) => `${n.toFixed(2)} ${names.currency}`;
+    const dateFmt = new Intl.DateTimeFormat(s.dateLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const wdFmt = new Intl.DateTimeFormat(s.dateLocale, { weekday: 'short' });
+    const monFmt = new Intl.DateTimeFormat(s.dateLocale, { month: 'short' });
+    const status = $('[data-so-status]');
+    const lines = $<HTMLUListElement>('[data-so-lines]');
+    const none = $('[data-so-none]');
+    const sum = $('[data-so-sum]');
+    const total = $('[data-so-total]');
+    const state = $('[data-so-state]');
+    const save = $<HTMLButtonElement>('[data-so-save]');
+    const pause = $<HTMLButtonElement>('[data-so-pause]');
+    const remove = $<HTMLButtonElement>('[data-so-remove]');
+    const add = $<HTMLButtonElement>('[data-so-add]');
+    const nonext = $('[data-so-nonext]');
+    const slotsEl = $<HTMLOListElement>('[data-so-slots]');
+    const time = el.dataset.time ?? '';
+    let standing: Standing | null = null;
+
+    function readStanding(): Standing | null {
+      try {
+        return cleanStanding(JSON.parse(window.localStorage.getItem(STANDING_KEY) ?? 'null'), catalog);
+      } catch {
+        return null;
+      }
+    }
+
+    /** Returns false when the browser refuses to store, and says so. */
+    function writeStanding(v: Standing | null): boolean {
+      try {
+        if (v) window.localStorage.setItem(STANDING_KEY, JSON.stringify(v));
+        else window.localStorage.removeItem(STANDING_KEY);
+        return true;
+      } catch {
+        status.textContent = s.notSaved;
+        return false;
+      }
+    }
+
+    function row(l: Line): HTMLLIElement {
+      const li = document.createElement('li');
+      const { title, options } = lineLabel(l, names);
+      const left = document.createElement('span');
+      left.textContent = title;
+      if (options) {
+        const small = document.createElement('small');
+        small.textContent = options;
+        left.append(small);
+      }
+      const price = document.createElement('span');
+      price.textContent = money(basketTotal([l], catalog));
+      li.append(left, price);
+      return li;
+    }
+
+    function renderSlots(slots: Slot[], nextDay: string | undefined, paused: boolean) {
+      slotsEl.replaceChildren(
+        ...slots.map((slot) => {
+          const li = document.createElement('li');
+          const isNext = slot.day === nextDay;
+          li.className = `so__slot${isNext ? ' is-next' : ''}${slot.skipped ? ' is-skipped' : ''}`;
+          const num = document.createElement('span');
+          num.className = 'so__num';
+          num.textContent = String(slot.at.getDate());
+          const wd = document.createElement('span');
+          wd.className = 'so__wd';
+          wd.textContent = wdFmt.format(slot.at);
+          const mon = document.createElement('span');
+          mon.className = 'so__mon';
+          mon.textContent = monFmt.format(slot.at);
+          const t = document.createElement('span');
+          t.className = 'so__time';
+          t.textContent = time;
+          const tag = document.createElement('span');
+          tag.className = 'so__tag';
+          tag.textContent = !standing ? '' : paused ? s.paused : slot.skipped ? s.skipped : isNext ? s.next : '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'so__skip';
+          btn.dataset.soSkip = slot.day;
+          btn.disabled = !standing;
+          const date = dateFmt.format(slot.at);
+          btn.textContent = slot.skipped ? s.unskip : s.skip;
+          btn.setAttribute('aria-label', fill(slot.skipped ? s.unskipAria : s.skipAria, { date }));
+          li.append(wd, num, mon, t, tag, btn);
+          return li;
+        }),
+      );
+    }
+
+    /** Reads the stored order and the calendar again, so "today" is always the current day. */
+    function render() {
+      standing = readStanding();
+      const paused = !!standing?.paused;
+      const slots = slotsFor(new Date(), standing?.skipped ?? []);
+      const next = standing && !paused ? pickSlot(slots) : undefined;
+      none.hidden = !!standing;
+      lines.hidden = !standing;
+      sum.hidden = !standing;
+      if (standing) {
+        lines.replaceChildren(...standing.lines.map(row));
+        total.textContent = money(basketTotal(standing.lines, catalog));
+      }
+      state.textContent = standing ? (paused ? s.statePaused : s.state) : '';
+      pause.hidden = !standing;
+      pause.textContent = paused ? s.resume : s.pause;
+      remove.hidden = !standing;
+      add.hidden = !standing;
+      add.disabled = !next;
+      nonext.hidden = !standing || paused || !!next;
+      renderSlots(slots, next?.day, paused);
+    }
+
+    save.addEventListener('click', () => {
+      const lines = cartLines(window.localStorage.getItem(CART_KEY), catalog);
+      if (!lines.length) {
+        status.textContent = s.emptyBasket;
+        return;
+      }
+      if (!writeStanding({ lines, paused: standing?.paused ?? false, skipped: standing?.skipped ?? [] })) return;
+      status.textContent = s.saved;
+      render();
+    });
+
+    pause.addEventListener('click', () => {
+      if (!standing) return;
+      const next = { ...standing, paused: !standing.paused };
+      if (!writeStanding(next)) return;
+      status.textContent = next.paused ? s.statePaused : s.state;
+      render();
+      pause.focus();
+    });
+
+    remove.addEventListener('click', () => {
+      if (!writeStanding(null)) return;
+      status.textContent = s.removed;
+      render();
+      save.focus();
+    });
+
+    slotsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-so-skip]');
+      if (!btn || !standing) return;
+      const day = btn.dataset.soSkip ?? '';
+      const skipped = toggleSkip(standing.skipped, day);
+      if (!writeStanding({ ...standing, skipped })) return;
+      const [y, m, d] = day.split('-').map(Number);
+      const label = dateFmt.format(new Date(y, m - 1, d, 12));
+      status.textContent = fill(skipped.includes(day) ? s.skipDone : s.unskipDone, { date: label });
+      render();
+      slotsEl.querySelector<HTMLButtonElement>(`[data-so-skip="${day}"]`)?.focus();
+    });
+
+    add.addEventListener('click', () => {
+      if (!standing || standing.paused) return;
+      const slot = pickSlot(slotsFor(new Date(), standing.skipped));
+      if (!slot) return;
+      const text = fill(s.addedNext, { date: dateFmt.format(slot.at) });
+      window.dispatchEvent(new CustomEvent('fz:add-lines', { detail: { lines: standing.lines, toast: text } }));
+      status.textContent = text;
+    });
+
+    window.addEventListener('hashchange', render);
+    render();
+  }
+</script>

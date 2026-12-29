@@ -39,6 +39,7 @@ export const meta: DemoMeta = {
       'Installable app that opens without a connection',
       'Privacy centre: see, export, restore or delete everything saved on the device',
       'Share your basket: send it to a friend as a link, at today\u2019s prices',
+      'Standing order every Friday: skip a week or pause, and the next four dates in one view',
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
@@ -61,12 +62,13 @@ export const meta: DemoMeta = {
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
       'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
       'شارك سلتك: أرسلها إلى صديق كرابط، بأسعار اليوم',
+      'طلب ثابت كل جمعة: تخطَّ أسبوعاً أو أوقفه، والجُمَع الأربع القادمة بضغطة واحدة',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share', 'standing'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket', 'Standing order'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك', 'الطلب الثابت'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },
