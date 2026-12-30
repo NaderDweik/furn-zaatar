@@ -40,6 +40,7 @@ export const meta: DemoMeta = {
       'Privacy centre: see, export, restore or delete everything saved on the device',
       'Share your basket: send it to a friend as a link, at today\u2019s prices',
       'Standing order every Friday: skip a week or pause, and the next four dates in one view',
+      'Your bread year: a recap card to download, with favourites and the Fridays you ordered',
     ],
     ar: [
       'قائمة مرسومة بأقسام ثابتة أثناء التصفح',
@@ -63,12 +64,13 @@ export const meta: DemoMeta = {
       'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
       'شارك سلتك: أرسلها إلى صديق كرابط، بأسعار اليوم',
       'طلب ثابت كل جمعة: تخطَّ أسبوعاً أو أوقفه، والجُمَع الأربع القادمة بضغطة واحدة',
+      'سنة خبزك: بطاقة تذكارية قابلة للتنزيل بالمفضّلة والجُمَع التي طلبت فيها',
     ],
   },
-  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share', 'standing'],
+  views: ['', 'menu', 'story', 'visit', 'order', 'group', 'feast', 'comfort', 'offline', 'privacy', 'share', 'standing', 'year'],
   pages: {
-    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket', 'Standing order'],
-    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك', 'الطلب الثابت'],
+    en: ['Home', 'Menu', 'Our story', 'Visit', 'Group order', 'Party trays', 'Comfort settings', 'Offline app', 'Privacy centre', 'Share your basket', 'Standing order', 'Your bread year'],
+    ar: ['الرئيسية', 'القائمة', 'حكايتنا', 'زورونا', 'طلب جماعي', 'صواني الحفلات', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شارك سلتك', 'الطلب الثابت', 'سنة خبزك'],
   },
   palette: [
     { name: { en: 'Oven brick', ar: 'طوب الفرن' }, hex: '#8c2f1b' },
